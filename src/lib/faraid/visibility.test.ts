@@ -32,6 +32,11 @@ describe("fieldVisibility", () => {
     expect(v.maternalSiblings).toBe(false);
     expect(v.siblingsStep).toBe(true);
   });
+  it("hides agnatic siblings when grandfather is present with daughters (engine normal path)", () => {
+    const v = fieldVisibility(f({ daughters: 2, paternalGrandfather: true }));
+    expect(v.agnaticSiblings).toBe(false);
+    expect(v.siblingsStep).toBe(false);
+  });
   it("shows everything when no blockers", () => {
     const v = fieldVisibility(base);
     expect(v.grandchildren && v.grandfather && v.agnaticSiblings && v.maternalSiblings).toBe(true);

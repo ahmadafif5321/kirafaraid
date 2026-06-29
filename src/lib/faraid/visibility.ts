@@ -21,7 +21,8 @@ export function fieldVisibility(f: HeirForm): VisibilityFlags {
   const hasGranddaughter = !hasSon && f.granddaughters > 0;
   const anyDescendant = maleDescendant || f.daughters > 0 || hasGranddaughter;
   const grandfather = !f.father && f.paternalGrandfather;
-  const agnaticSiblings = !maleDescendant && !f.father;
+  const femaleDescendant = f.daughters > 0 || hasGranddaughter;
+  const agnaticSiblings = !maleDescendant && !f.father && (!grandfather || !femaleDescendant);
   const maternalSiblings = !anyDescendant && !f.father && !grandfather;
   return {
     grandchildren: !hasSon,
@@ -65,7 +66,7 @@ export function summariseHeirs(f: HeirForm, lang: Lang): string {
     parts.push(
       f.deceasedGender === "female"
         ? heirLabel("husband", lang).toLowerCase()
-        : `${f.wivesCount} ${heirLabel("wife", lang).toLowerCase()}`,
+        : `${f.wivesCount ?? 1} ${heirLabel("wife", lang).toLowerCase()}`,
     );
   }
   addN("son", f.sons);
