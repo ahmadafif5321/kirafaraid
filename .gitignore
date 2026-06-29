@@ -42,3 +42,6 @@ next-env.d.ts
 
 # OMC session state
 .omc/
+
+# keep the template (no secrets)
+!.env.example
