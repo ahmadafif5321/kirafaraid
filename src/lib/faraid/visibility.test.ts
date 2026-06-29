@@ -52,20 +52,30 @@ describe("zeroHiddenFields", () => {
   });
 });
 
-describe("safety: hiding never changes the result", () => {
-  const cases: Partial<HeirForm>[] = [
-    { hasSpouse: true, sons: 2, daughters: 1, fullBrothers: 3, grandsons: 2 },
-    { father: true, mother: true, sons: 1, paternalGrandfather: true, maternalSiblings: 4 },
-    { daughters: 2, fullSisters: 1, maternalSiblings: 2, paternalGrandmother: true },
-    { hasSpouse: true, deceasedGender: "female", fullBrothers: 1, paternalGrandfather: true },
-  ];
-  for (const [i, c] of cases.entries()) {
-    it(`case ${i} is invariant to zeroing hidden fields`, () => {
-      const raw = calculateFaraid(toInput(f(c)));
-      const zeroed = calculateFaraid(toInput(zeroHiddenFields(f(c))));
-      expect(zeroed.shares.map((s) => [s.key, s.amount])).toEqual(raw.shares.map((s) => [s.key, s.amount]));
-    });
-  }
+describe("safety: hiding never changes the result (cross-product)", () => {
+  const counts = [0, 2];
+  const bools = [false, true];
+  it("calculateFaraid is invariant to zeroHiddenFields across combinations", () => {
+    let checked = 0;
+    for (const deceasedGender of ["male", "female"] as const)
+    for (const hasSpouse of bools)
+    for (const sons of counts)
+    for (const daughters of counts)
+    for (const grandsons of counts)
+    for (const father of bools)
+    for (const mother of bools)
+    for (const paternalGrandfather of bools)
+    for (const fullBrothers of counts)
+    for (const paternalSisters of counts)
+    for (const maternalSiblings of counts) {
+      const raw = f({ deceasedGender, hasSpouse, sons, daughters, grandsons, father, mother, paternalGrandfather, fullBrothers, paternalSisters, maternalSiblings });
+      const a = calculateFaraid(toInput(raw)).shares.map((s) => [s.key, s.amount]);
+      const b = calculateFaraid(toInput(zeroHiddenFields(raw))).shares.map((s) => [s.key, s.amount]);
+      expect(b, `mismatch for ${JSON.stringify(raw)}`).toEqual(a);
+      checked++;
+    }
+    expect(checked).toBeGreaterThan(1000);
+  });
 });
 
 describe("summariseHeirs", () => {

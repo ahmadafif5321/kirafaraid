@@ -22,8 +22,9 @@ export function fieldVisibility(f: HeirForm): VisibilityFlags {
   const anyDescendant = maleDescendant || f.daughters > 0 || hasGranddaughter;
   const grandfather = !f.father && f.paternalGrandfather;
   const femaleDescendant = f.daughters > 0 || hasGranddaughter;
-  const agnaticSiblings = !maleDescendant && !f.father && (!grandfather || !femaleDescendant);
-  const maternalSiblings = !anyDescendant && !f.father && !grandfather;
+  const screensMother = f.mother && !anyDescendant;
+  const agnaticSiblings = (!maleDescendant && !f.father && (!grandfather || !femaleDescendant)) || screensMother;
+  const maternalSiblings = (!anyDescendant && !f.father && !grandfather) || screensMother;
   return {
     grandchildren: !hasSon,
     grandfather: !f.father,
