@@ -22,3 +22,24 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
+
+/* Print: show only the document (.kf-print), hide nav/footer/everything else. */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .kf-print,
+  .kf-print * {
+    visibility: visible;
+  }
+  .kf-print {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+  }
+  @page {
+    size: A4;
+    margin: 16mm;
+  }
+}
