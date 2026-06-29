@@ -182,6 +182,7 @@ export default function Wizard() {
   const [form, setForm] = useState<WizardState>(DEFAULT_STATE);
   const [result, setResult] = useState<FaraidResult | null>(null);
   const [breakdown, setBreakdown] = useState<EstateBreakdown | null>(null);
+  const [calcInput, setCalcInput] = useState<FaraidInput | null>(null);
   const [optIn, setOptIn] = useState(false);
   const [savedCases, setSavedCases] = useState<SavedCase[]>([]);
   const [showSaved, setShowSaved] = useState(false);
@@ -240,9 +241,11 @@ export default function Wizard() {
       estate = bd.netFaraid;
     }
 
-    const res = calculateFaraid(buildInput(estate));
+    const builtInput = buildInput(estate);
+    const res = calculateFaraid(builtInput);
     setBreakdown(bd);
     setResult(res);
+    setCalcInput(builtInput);
 
     // Fire-and-forget analytics if user opted in
     if (optIn) {
@@ -354,7 +357,7 @@ export default function Wizard() {
 
   // ── Show Results when calculation is done ──
   if (result) {
-    return <Results result={result} breakdown={breakdown} onReset={handleReset} />;
+    return <Results result={result} breakdown={breakdown} input={calcInput} onReset={handleReset} />;
   }
 
   // ── Step metadata ──

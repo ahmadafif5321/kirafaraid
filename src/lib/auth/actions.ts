@@ -2,6 +2,7 @@
 import { AuthError } from "next-auth";
 import { createUser, emailExists } from "./users";
 import { signIn, signOut } from "./auth";
+import { seedCaseFromFunnel } from "../account/seedCase";
 
 export type AuthState = { errors?: Record<string, string>; ok?: boolean };
 
@@ -20,10 +21,24 @@ export async function registerAction(_prev: AuthState, fd: FormData): Promise<Au
   if (Object.keys(errors).length) return { errors };
 
   if (await emailExists(email)) return { errors: { email: "E-mel sudah didaftarkan." } };
-  await createUser({ email, password, name });
+  const user = await createUser({ email, password, name });
+
+  // If the user came from the calculator funnel, seed their first case and send
+  // them straight to the generated document; otherwise go to the profile.
+  let redirectTo = "/profil";
+  const seed = String(fd.get("seed") ?? "");
+  if (seed) {
+    try {
+      const input = JSON.parse(Buffer.from(seed, "base64").toString("utf8"));
+      const caseId = await seedCaseFromFunnel(user.id, input);
+      redirectTo = `/dokumen/faraid/${caseId}`;
+    } catch {
+      /* ignore a malformed seed */
+    }
+  }
 
   // signIn redirects (throws) on success.
-  await signIn("credentials", { email, password, redirectTo: "/profil" });
+  await signIn("credentials", { email, password, redirectTo });
   return { ok: true };
 }
 

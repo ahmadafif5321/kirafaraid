@@ -7,7 +7,7 @@ import { useLang, t } from "@/lib/i18n";
 const inputCls =
   "w-full rounded-xl border border-gray-300 px-4 py-2.5 text-sm focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500";
 
-export default function AuthCard({ mode, googleEnabled }: { mode: "login" | "register"; googleEnabled: boolean }) {
+export default function AuthCard({ mode, googleEnabled, seed }: { mode: "login" | "register"; googleEnabled: boolean; seed?: string }) {
   const { lang } = useLang();
   const isReg = mode === "register";
   const [state, action, pending] = useActionState<AuthState, FormData>(
@@ -33,6 +33,7 @@ export default function AuthCard({ mode, googleEnabled }: { mode: "login" | "reg
         )}
 
         <form action={action} className="space-y-3">
+          {isReg && seed && <input type="hidden" name="seed" value={seed} />}
           {isReg && (
             <div>
               <label className="mb-1 block text-sm font-medium text-gray-700">{t(lang, "Nama", "Name")}</label>

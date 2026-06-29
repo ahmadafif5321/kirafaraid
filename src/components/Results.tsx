@@ -1,6 +1,6 @@
 "use client";
 
-import type { FaraidResult } from "@/lib/faraid/types";
+import type { FaraidResult, FaraidInput } from "@/lib/faraid/types";
 import type { EstateBreakdown } from "@/lib/faraid/estate";
 import { heirLabel, explainShare, fractionText } from "@/lib/faraid/explain";
 import { rm } from "@/lib/format";
@@ -9,10 +9,11 @@ import { useLang, t } from "@/lib/i18n";
 interface ResultsProps {
   result: FaraidResult;
   breakdown?: EstateBreakdown | null;
+  input?: FaraidInput | null;
   onReset: () => void;
 }
 
-export default function Results({ result, breakdown, onReset }: ResultsProps) {
+export default function Results({ result, breakdown, input, onReset }: ResultsProps) {
   const { lang } = useLang();
   const total = result.shares.reduce((sum, s) => sum + s.amount, 0);
 
@@ -164,6 +165,30 @@ export default function Results({ result, breakdown, onReset }: ResultsProps) {
           "This calculation is a guide only, based on the Shafi'i school aligned with JAKIM e-Faraid practice. For official confirmation and distribution, please consult a faraid officer or the relevant Syariah court."
         )}
       </p>
+
+      {/* Document funnel CTA — save case & generate the official summary */}
+      {input && (
+        <div className="rounded-xl bg-white border-2 border-emerald-600 p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div>
+            <p className="text-sm font-semibold text-emerald-800">
+              {t(lang, "Simpan kes & jana Ringkasan Pembahagian", "Save this case & generate the summary")}
+            </p>
+            <p className="text-xs text-emerald-600 mt-0.5">
+              {t(
+                lang,
+                "Daftar akaun percuma untuk simpan kes ini, namakan waris, dan jana dokumen untuk dicetak.",
+                "Create a free account to save this case, name the heirs, and generate a printable document.",
+              )}
+            </p>
+          </div>
+          <a
+            href={`/daftar?seed=${encodeURIComponent(btoa(JSON.stringify(input)))}`}
+            className="shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold transition-colors"
+          >
+            {t(lang, "Daftar & Jana", "Sign up & Generate")} →
+          </a>
+        </div>
+      )}
 
       {/* Sadaqah CTA */}
       <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
