@@ -222,6 +222,11 @@ export default function Wizard() {
   }, [form]);
   const vis = fieldVisibility(form);
 
+  // Step counter logic for skipped siblings step
+  const visibleSteps = vis.siblingsStep ? 5 : 4;
+  const displayStep = !vis.siblingsStep && step === 5 ? 4 : step;
+  const zeroed = zeroHiddenFields(form);
+
   // Navigation helpers — skip siblings step when not needed
   const nextStep = () => setStep((s) => (s + 1 === 4 && !vis.siblingsStep ? 5 : s + 1));
   const prevStep = () => setStep((s) => (s - 1 === 4 && !vis.siblingsStep ? 3 : s - 1));
@@ -392,11 +397,11 @@ export default function Wizard() {
     t(lang, "Harta", "Estate"),
   ];
 
-  const progressPct = Math.round((step / TOTAL_STEPS) * 100);
+  const progressPct = Math.round((displayStep / visibleSteps) * 100);
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-emerald-50 to-teal-50">
-      <div className="max-w-lg mx-auto px-4 py-6 pb-12">
+      <div className="max-w-lg mx-auto px-4 py-6 pb-24">
         {/* ── App header ── */}
         <div className="flex items-start justify-between mb-6">
           <div>
@@ -419,7 +424,7 @@ export default function Wizard() {
         <div className="mb-5">
           <div className="flex justify-between items-center text-xs mb-2">
             <span className="text-gray-500">
-              {t(lang, `Langkah ${step} daripada ${TOTAL_STEPS}`, `Step ${step} of ${TOTAL_STEPS}`)}
+              {t(lang, `Langkah ${displayStep} daripada ${visibleSteps}`, `Step ${displayStep} of ${visibleSteps}`)}
             </span>
             <span className="font-semibold text-emerald-700">
               {stepTitles[step - 1]}
@@ -910,7 +915,7 @@ export default function Wizard() {
         {step === 5 && (
           <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-4 mb-4">
             <p className="text-xs font-semibold text-emerald-800 mb-1">{t(lang, "Semakan Waris", "Heir review")}</p>
-            <p className="text-sm text-emerald-900">{summariseHeirs(zeroHiddenFields(form), lang)}</p>
+            <p className="text-sm text-emerald-900">{summariseHeirs(zeroed, lang)}</p>
           </div>
         )}
 
