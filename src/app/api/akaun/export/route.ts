@@ -10,6 +10,7 @@ export async function GET() {
     headers: {
       "Content-Type": "application/json",
       "Content-Disposition": 'attachment; filename="kirafaraid-data-saya.json"',
+      "Cache-Control": "no-store, private",
     },
   });
 }

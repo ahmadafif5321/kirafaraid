@@ -1,7 +1,7 @@
 import bcrypt from "bcryptjs";
 
 export async function hashPassword(pw: string): Promise<string> {
-  return bcrypt.hash(pw, 10);
+  return bcrypt.hash(pw, 12);
 }
 
 export async function verifyPassword(pw: string, hash: string): Promise<boolean> {

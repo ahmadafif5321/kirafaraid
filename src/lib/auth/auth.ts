@@ -1,16 +1,13 @@
 import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import Google from "next-auth/providers/google";
+import { authConfig } from "./auth.config";
 import { findUserByEmail } from "./users";
 import { verifyPassword } from "./passwords";
 
-// Gated path prefixes — anonymous users are redirected to /masuk.
-const PROTECTED = ["/profil", "/dokumen", "/akaun"];
-
+// Full server-side auth: the edge-safe base config + the DB-backed providers.
 export const { handlers, auth, signIn, signOut } = NextAuth({
-  session: { strategy: "jwt" },
-  pages: { signIn: "/masuk" },
-  trustHost: true, // reachable via Tailscale / megu.my, not only localhost
+  ...authConfig,
   providers: [
     Credentials({
       credentials: { email: {}, password: {} },
@@ -26,22 +23,4 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     }),
     ...(process.env.AUTH_GOOGLE_ID ? [Google] : []),
   ],
-  callbacks: {
-    jwt({ token, user }) {
-      if (user) (token as Record<string, unknown>).uid = (user as { id?: string }).id;
-      return token;
-    },
-    session({ session, token }) {
-      const uid = (token as Record<string, unknown>).uid;
-      if (uid && session.user) (session.user as { id?: string }).id = String(uid);
-      return session;
-    },
-    authorized({ auth, request }) {
-      const path = request.nextUrl.pathname;
-      if (PROTECTED.some((p) => path === p || path.startsWith(p + "/"))) {
-        return !!auth?.user;
-      }
-      return true;
-    },
-  },
 });
