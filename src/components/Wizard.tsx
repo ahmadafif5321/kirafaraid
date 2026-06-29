@@ -8,6 +8,9 @@ import type { EstateBreakdown } from "@/lib/faraid/estate";
 import { useLang, t } from "@/lib/i18n";
 import { estateBucket, rm } from "@/lib/format";
 import Results from "./Results";
+import { fieldVisibility, zeroHiddenFields, summariseHeirs } from "@/lib/faraid/visibility";
+import { HEIR_HELP } from "@/lib/faraid/heirHelp";
+import InfoTip from "./InfoTip";
 
 // ── Shared style constants (module-level to avoid recreating each render) ──
 const inputCls =
@@ -22,15 +25,17 @@ function NumField({
   value,
   onChange,
   max,
+  help,
 }: {
   label: string;
   value: number;
   onChange: (v: number) => void;
   max?: number;
+  help?: string;
 }) {
   return (
     <div>
-      <label className={labelCls}>{label}</label>
+      <label className={labelCls}>{label}{help && <InfoTip text={help} />}</label>
       <input
         type="number"
         min={0}
@@ -50,11 +55,13 @@ function CheckField({
   sub,
   checked,
   onChange,
+  help,
 }: {
   label: string;
   sub?: string;
   checked: boolean;
   onChange: (v: boolean) => void;
+  help?: string;
 }) {
   return (
     <label className="flex items-start gap-3 py-2 cursor-pointer group">
@@ -66,7 +73,7 @@ function CheckField({
       />
       <span>
         <span className="text-sm font-medium text-gray-700 group-hover:text-emerald-700 transition-colors">
-          {label}
+          {label}{help && <InfoTip text={help} />}
         </span>
         {sub && <span className="block text-xs text-gray-400 mt-0.5">{sub}</span>}
       </span>
@@ -79,15 +86,17 @@ function RmInput({
   value,
   onChange,
   placeholder,
+  help,
 }: {
   label: string;
   value: number;
   onChange: (v: number) => void;
   placeholder?: string;
+  help?: string;
 }) {
   return (
     <div>
-      <label className={labelCls}>{label}</label>
+      <label className={labelCls}>{label}{help && <InfoTip text={help} />}</label>
       <div className="relative">
         <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm font-medium pointer-events-none">
           RM
@@ -200,6 +209,28 @@ export default function Wizard() {
 
   const set = (partial: Partial<WizardState>) =>
     setForm((prev) => ({ ...prev, ...partial }));
+
+  // Keep blocked heirs at 0 so the summary/result are clean (engine blocks them anyway).
+  useEffect(() => {
+    setForm((prev) => {
+      const z = zeroHiddenFields(prev);
+      // shallow-equal guard to avoid an update loop
+      const changed = (Object.keys(z) as (keyof typeof z)[]).some(
+        (k) => z[k] !== (prev as typeof z)[k],
+      );
+      return changed ? ({ ...prev, ...z } as WizardState) : prev;
+    });
+  }, [form]);
+  const vis = fieldVisibility(form);
+
+  // Step counter logic for skipped siblings step
+  const visibleSteps = vis.siblingsStep ? 5 : 4;
+  const displayStep = !vis.siblingsStep && step === 5 ? 4 : step;
+  const zeroed = zeroHiddenFields(form);
+
+  // Navigation helpers — skip siblings step when not needed
+  const nextStep = () => setStep((s) => (s + 1 === 4 && !vis.siblingsStep ? 5 : s + 1));
+  const prevStep = () => setStep((s) => (s - 1 === 4 && !vis.siblingsStep ? 3 : s - 1));
 
   // ── Build FaraidInput from form state ──
   const buildInput = (estate: number): FaraidInput => ({
@@ -369,11 +400,11 @@ export default function Wizard() {
     t(lang, "Harta", "Estate"),
   ];
 
-  const progressPct = Math.round((step / TOTAL_STEPS) * 100);
+  const progressPct = Math.round((displayStep / visibleSteps) * 100);
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-emerald-50 to-teal-50">
-      <div className="max-w-lg mx-auto px-4 py-6 pb-12">
+      <div className="max-w-lg mx-auto px-4 py-6 pb-24">
         {/* ── App header ── */}
         <div className="flex items-start justify-between mb-6">
           <div>
@@ -396,7 +427,7 @@ export default function Wizard() {
         <div className="mb-5">
           <div className="flex justify-between items-center text-xs mb-2">
             <span className="text-gray-500">
-              {t(lang, `Langkah ${step} daripada ${TOTAL_STEPS}`, `Step ${step} of ${TOTAL_STEPS}`)}
+              {t(lang, `Langkah ${displayStep} daripada ${visibleSteps}`, `Step ${displayStep} of ${visibleSteps}`)}
             </span>
             <span className="font-semibold text-emerald-700">
               {stepTitles[step - 1]}
@@ -517,35 +548,49 @@ export default function Wizard() {
                     label={t(lang, "Anak lelaki", "Sons")}
                     value={form.sons}
                     onChange={(v) => set({ sons: v })}
+                    help={t(
+                      lang,
+                      "Anak lelaki si mati. Anak lelaki menghalang cucu dan adik-beradik daripada mewarisi.",
+                      "Sons of the deceased. A son blocks grandchildren and siblings from inheriting."
+                    )}
                   />
                   <NumField
                     label={t(lang, "Anak perempuan", "Daughters")}
                     value={form.daughters}
                     onChange={(v) => set({ daughters: v })}
+                    help={t(
+                      lang,
+                      "Anak perempuan si mati.",
+                      "Daughters of the deceased."
+                    )}
                   />
                 </div>
 
-                <div className="rounded-xl bg-gray-50 border border-gray-100 p-4 space-y-3">
-                  <p className="text-xs text-gray-500 font-medium">
-                    {t(
-                      lang,
-                      "Cucu (anak kepada anak lelaki) — terhijab oleh anak lelaki",
-                      "Grandchildren (through son) — blocked if a son survives"
-                    )}
-                  </p>
-                  <div className="grid grid-cols-2 gap-4">
-                    <NumField
-                      label={t(lang, "Cucu lelaki", "Grandsons")}
-                      value={form.grandsons}
-                      onChange={(v) => set({ grandsons: v })}
-                    />
-                    <NumField
-                      label={t(lang, "Cucu perempuan", "Granddaughters")}
-                      value={form.granddaughters}
-                      onChange={(v) => set({ granddaughters: v })}
-                    />
+                {vis.grandchildren && (
+                  <div className="rounded-xl bg-gray-50 border border-gray-100 p-4 space-y-3">
+                    <p className="text-xs text-gray-500 font-medium">
+                      {t(
+                        lang,
+                        "Cucu (anak kepada anak lelaki) — terhijab oleh anak lelaki",
+                        "Grandchildren (through son) — blocked if a son survives"
+                      )}
+                    </p>
+                    <div className="grid grid-cols-2 gap-4">
+                      <NumField
+                        label={t(lang, "Cucu lelaki", "Grandsons")}
+                        value={form.grandsons}
+                        onChange={(v) => set({ grandsons: v })}
+                        help={lang === "bm" ? HEIR_HELP.grandsons.bm : HEIR_HELP.grandsons.en}
+                      />
+                      <NumField
+                        label={t(lang, "Cucu perempuan", "Granddaughters")}
+                        value={form.granddaughters}
+                        onChange={(v) => set({ granddaughters: v })}
+                        help={lang === "bm" ? HEIR_HELP.granddaughters.bm : HEIR_HELP.granddaughters.en}
+                      />
+                    </div>
                   </div>
-                </div>
+                )}
               </div>
             )}
 
@@ -569,24 +614,33 @@ export default function Wizard() {
                   <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">
                     {t(lang, "Datuk & Nenek", "Grandparents")}
                   </p>
-                  <CheckField
-                    label={t(lang, "Datuk (sebelah bapa)", "Paternal grandfather")}
-                    sub={t(lang, "Terhijab oleh bapa", "Blocked by father")}
-                    checked={form.paternalGrandfather}
-                    onChange={(v) => set({ paternalGrandfather: v })}
-                  />
-                  <CheckField
-                    label={t(lang, "Nenek (sebelah bapa)", "Paternal grandmother")}
-                    sub={t(lang, "Terhijab oleh bapa atau ibu", "Blocked by father or mother")}
-                    checked={form.paternalGrandmother}
-                    onChange={(v) => set({ paternalGrandmother: v })}
-                  />
-                  <CheckField
-                    label={t(lang, "Nenek (sebelah ibu)", "Maternal grandmother")}
-                    sub={t(lang, "Terhijab oleh ibu", "Blocked by mother")}
-                    checked={form.maternalGrandmother}
-                    onChange={(v) => set({ maternalGrandmother: v })}
-                  />
+                  {vis.grandfather && (
+                    <CheckField
+                      label={t(lang, "Datuk (sebelah bapa)", "Paternal grandfather")}
+                      sub={t(lang, "Terhijab oleh bapa", "Blocked by father")}
+                      checked={form.paternalGrandfather}
+                      onChange={(v) => set({ paternalGrandfather: v })}
+                      help={lang === "bm" ? HEIR_HELP.paternalGrandfather.bm : HEIR_HELP.paternalGrandfather.en}
+                    />
+                  )}
+                  {vis.paternalGrandmother && (
+                    <CheckField
+                      label={t(lang, "Nenek (sebelah bapa)", "Paternal grandmother")}
+                      sub={t(lang, "Terhijab oleh bapa atau ibu", "Blocked by father or mother")}
+                      checked={form.paternalGrandmother}
+                      onChange={(v) => set({ paternalGrandmother: v })}
+                      help={lang === "bm" ? HEIR_HELP.paternalGrandmother.bm : HEIR_HELP.paternalGrandmother.en}
+                    />
+                  )}
+                  {vis.maternalGrandmother && (
+                    <CheckField
+                      label={t(lang, "Nenek (sebelah ibu)", "Maternal grandmother")}
+                      sub={t(lang, "Terhijab oleh ibu", "Blocked by mother")}
+                      checked={form.maternalGrandmother}
+                      onChange={(v) => set({ maternalGrandmother: v })}
+                      help={lang === "bm" ? HEIR_HELP.maternalGrandmother.bm : HEIR_HELP.maternalGrandmother.en}
+                    />
+                  )}
                 </div>
               </div>
             )}
@@ -594,63 +648,74 @@ export default function Wizard() {
             {/* ── Step 4: Adik-beradik ── */}
             {step === 4 && (
               <div className="space-y-5">
-                <div>
-                  <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">
-                    {t(lang, "Seibu sebapa (penuh)", "Full siblings")}
-                  </p>
-                  <div className="grid grid-cols-2 gap-4">
-                    <NumField
-                      label={t(lang, "Saudara lelaki", "Full brothers")}
-                      value={form.fullBrothers}
-                      onChange={(v) => set({ fullBrothers: v })}
-                    />
-                    <NumField
-                      label={t(lang, "Saudara perempuan", "Full sisters")}
-                      value={form.fullSisters}
-                      onChange={(v) => set({ fullSisters: v })}
-                    />
-                  </div>
-                </div>
+                {vis.agnaticSiblings && (
+                  <>
+                    <div>
+                      <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">
+                        {t(lang, "Seibu sebapa (penuh)", "Full siblings")}
+                      </p>
+                      <div className="grid grid-cols-2 gap-4">
+                        <NumField
+                          label={t(lang, "Saudara lelaki", "Full brothers")}
+                          value={form.fullBrothers}
+                          onChange={(v) => set({ fullBrothers: v })}
+                          help={lang === "bm" ? HEIR_HELP.fullBrothers.bm : HEIR_HELP.fullBrothers.en}
+                        />
+                        <NumField
+                          label={t(lang, "Saudara perempuan", "Full sisters")}
+                          value={form.fullSisters}
+                          onChange={(v) => set({ fullSisters: v })}
+                          help={lang === "bm" ? HEIR_HELP.fullSisters.bm : HEIR_HELP.fullSisters.en}
+                        />
+                      </div>
+                    </div>
 
-                <div>
-                  <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">
-                    {t(lang, "Sebapa sahaja (kandung)", "Paternal half-siblings")}
-                  </p>
-                  <div className="grid grid-cols-2 gap-4">
-                    <NumField
-                      label={t(lang, "Saudara lelaki", "Paternal brothers")}
-                      value={form.paternalBrothers}
-                      onChange={(v) => set({ paternalBrothers: v })}
-                    />
-                    <NumField
-                      label={t(lang, "Saudara perempuan", "Paternal sisters")}
-                      value={form.paternalSisters}
-                      onChange={(v) => set({ paternalSisters: v })}
-                    />
-                  </div>
-                </div>
+                    <div>
+                      <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">
+                        {t(lang, "Sebapa sahaja (kandung)", "Paternal half-siblings")}
+                      </p>
+                      <div className="grid grid-cols-2 gap-4">
+                        <NumField
+                          label={t(lang, "Saudara lelaki", "Paternal brothers")}
+                          value={form.paternalBrothers}
+                          onChange={(v) => set({ paternalBrothers: v })}
+                          help={lang === "bm" ? HEIR_HELP.paternalBrothers.bm : HEIR_HELP.paternalBrothers.en}
+                        />
+                        <NumField
+                          label={t(lang, "Saudara perempuan", "Paternal sisters")}
+                          value={form.paternalSisters}
+                          onChange={(v) => set({ paternalSisters: v })}
+                          help={lang === "bm" ? HEIR_HELP.paternalSisters.bm : HEIR_HELP.paternalSisters.en}
+                        />
+                      </div>
+                    </div>
+                  </>
+                )}
 
-                <div>
-                  <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">
-                    {t(lang, "Seibu sahaja (uterine)", "Maternal half-siblings")}
-                  </p>
-                  <NumField
-                    label={t(
-                      lang,
-                      "Bilangan saudara seibu (lelaki & perempuan)",
-                      "Maternal siblings (brothers & sisters)"
-                    )}
-                    value={form.maternalSiblings}
-                    onChange={(v) => set({ maternalSiblings: v })}
-                  />
-                  <p className="text-xs text-gray-400 mt-1.5">
-                    {t(
-                      lang,
-                      "Saudara seibu lelaki dan perempuan berkongsi sama rata.",
-                      "Maternal brothers and sisters share equally."
-                    )}
-                  </p>
-                </div>
+                {vis.maternalSiblings && (
+                  <div>
+                    <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">
+                      {t(lang, "Seibu sahaja (uterine)", "Maternal half-siblings")}
+                    </p>
+                    <NumField
+                      label={t(
+                        lang,
+                        "Bilangan saudara seibu (lelaki & perempuan)",
+                        "Maternal siblings (brothers & sisters)"
+                      )}
+                      value={form.maternalSiblings}
+                      onChange={(v) => set({ maternalSiblings: v })}
+                      help={lang === "bm" ? HEIR_HELP.maternalSiblings.bm : HEIR_HELP.maternalSiblings.en}
+                    />
+                    <p className="text-xs text-gray-400 mt-1.5">
+                      {t(
+                        lang,
+                        "Saudara seibu lelaki dan perempuan berkongsi sama rata.",
+                        "Maternal brothers and sisters share equally."
+                      )}
+                    </p>
+                  </div>
+                )}
               </div>
             )}
 
@@ -721,6 +786,7 @@ export default function Wizard() {
                           )}
                           checked={form.hartaSepencarian}
                           onChange={(v) => set({ hartaSepencarian: v })}
+                          help={lang === "bm" ? HEIR_HELP.hartaSepencarian.bm : HEIR_HELP.hartaSepencarian.en}
                         />
                         {form.hartaSepencarian && (
                           <>
@@ -771,6 +837,7 @@ export default function Wizard() {
                         )}
                         value={form.wasiyyah}
                         onChange={(v) => set({ wasiyyah: v })}
+                        help={lang === "bm" ? HEIR_HELP.wasiyyah.bm : HEIR_HELP.wasiyyah.en}
                       />
 
                       {/* Live breakdown preview */}
@@ -847,12 +914,20 @@ export default function Wizard() {
           </div>
         </div>
 
+        {/* ── Semakan Waris summary (step 5 only) ── */}
+        {step === 5 && (
+          <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-4 mb-4">
+            <p className="text-xs font-semibold text-emerald-800 mb-1">{t(lang, "Semakan Waris", "Heir review")}</p>
+            <p className="text-sm text-emerald-900">{summariseHeirs(zeroed, lang)}</p>
+          </div>
+        )}
+
         {/* ── Navigation buttons ── */}
-        <div className="flex gap-3 mb-4">
+        <div className="sticky bottom-0 bg-white/95 backdrop-blur py-3 flex gap-3 mb-4">
           {step > 1 && (
             <button
-              onClick={() => setStep((s) => s - 1)}
-              className="flex-1 py-3 rounded-xl border border-gray-200 text-gray-700 font-semibold text-sm hover:bg-gray-50 transition-colors"
+              onClick={prevStep}
+              className="flex-1 min-h-[44px] py-3 rounded-xl border border-gray-200 text-gray-700 font-semibold text-sm hover:bg-gray-50 transition-colors"
             >
               ← {t(lang, "Kembali", "Back")}
             </button>
@@ -860,8 +935,8 @@ export default function Wizard() {
 
           {step < TOTAL_STEPS ? (
             <button
-              onClick={() => setStep((s) => s + 1)}
-              className="flex-1 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm transition-colors"
+              onClick={nextStep}
+              className="flex-1 min-h-[44px] py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm transition-colors"
             >
               {t(lang, "Seterusnya", "Next")} →
             </button>
@@ -869,7 +944,7 @@ export default function Wizard() {
             <button
               onClick={handleCalculate}
               disabled={form.estateRaw <= 0}
-              className="flex-1 py-3 rounded-xl font-semibold text-sm transition-colors disabled:cursor-not-allowed disabled:bg-gray-200 disabled:text-gray-400 bg-emerald-600 hover:bg-emerald-700 text-white"
+              className="flex-1 min-h-[44px] py-3 rounded-xl font-semibold text-sm transition-colors disabled:cursor-not-allowed disabled:bg-gray-200 disabled:text-gray-400 bg-emerald-600 hover:bg-emerald-700 text-white"
             >
               {t(lang, "Kira Faraid", "Calculate")}
             </button>
