@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
-import { LangProvider } from "@/lib/i18n";
+import Providers from "@/components/Providers";
 import Nav from "@/components/Nav";
 import Footer from "@/components/Footer";
+import { auth } from "@/lib/auth/auth";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -21,22 +22,23 @@ export const metadata: Metadata = {
     "Kira pembahagian harta pusaka Islam dengan tepat mengikut mazhab Syafie dan amalan e-Faraid JAKIM. Privasi terjaga — pengiraan dilakukan di peranti anda.",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const session = await auth();
   return (
     <html
       lang="ms"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-slate-50 text-slate-800">
-        <LangProvider>
-          <Nav />
+        <Providers>
+          <Nav loggedIn={!!session?.user} />
           <main className="flex-1">{children}</main>
           <Footer />
-        </LangProvider>
+        </Providers>
       </body>
     </html>
   );
