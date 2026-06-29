@@ -1,65 +1,121 @@
-import Image from "next/image";
+"use client";
+import Link from "next/link";
+import { useLang, t } from "@/lib/i18n";
 
-export default function Home() {
+const FEATURES = [
+  {
+    titleBm: "Tepat & telus",
+    titleEn: "Accurate & transparent",
+    descBm: "Mengikut e-Faraid JAKIM dan mazhab Syafie yang diamalkan di Malaysia.",
+    descEn: "Follows JAKIM e-Faraid and the Shafi'i school practised in Malaysia.",
+    icon: (
+      <svg className="w-7 h-7 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8} aria-hidden="true">
+        <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+      </svg>
+    ),
+  },
+  {
+    titleBm: "Belajar sambil mengira",
+    titleEn: "Learn as you calculate",
+    descBm: "Setiap bahagian dijelaskan dengan terperinci supaya anda faham hak setiap waris.",
+    descEn: "Every share is explained in detail so you understand each heir's right.",
+    icon: (
+      <svg className="w-7 h-7 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8} aria-hidden="true">
+        <path strokeLinecap="round" strokeLinejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" />
+      </svg>
+    ),
+  },
+  {
+    titleBm: "Privasi terjaga",
+    titleEn: "Privacy protected",
+    descBm: "Pengiraan dilakukan sepenuhnya di peranti anda — tiada data dihantar ke pelayan.",
+    descEn: "Calculations run entirely on your device — no data is sent to any server.",
+    icon: (
+      <svg className="w-7 h-7 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8} aria-hidden="true">
+        <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
+      </svg>
+    ),
+  },
+] as const;
+
+export default function HomePage() {
+  const { lang } = useLang();
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
+    <div>
+      {/* Hero */}
+      <section className="bg-gradient-to-b from-emerald-800 to-emerald-700 text-white">
+        <div className="max-w-4xl mx-auto px-4 py-20 sm:py-28 text-center">
+          <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold leading-tight mb-6">
+            {t(
+              lang,
+              "Kira pembahagian harta pusaka anda dengan tepat",
+              "Calculate your estate distribution accurately"
+            )}
           </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+          <p className="text-emerald-100 text-lg sm:text-xl mb-10 max-w-2xl mx-auto leading-relaxed">
+            {t(
+              lang,
+              "Kalkulator faraid yang mudah, telus, dan boleh dipercayai — mengikut hukum syarak dan amalan JAKIM.",
+              "A simple, transparent, and trustworthy faraid calculator — following Islamic law and JAKIM practice."
+            )}
           </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+          <Link
+            href="/kira"
+            className="inline-block bg-white text-emerald-800 font-bold text-lg px-8 py-4 rounded-xl shadow-lg hover:bg-emerald-50 active:scale-95 transition-all"
           >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+            {t(lang, "Mula Kira Sekarang", "Start Calculating Now")}
+          </Link>
         </div>
-      </main>
+      </section>
+
+      {/* Feature cards */}
+      <section className="max-w-5xl mx-auto px-4 py-16">
+        <div className="grid gap-6 sm:grid-cols-3">
+          {FEATURES.map((f) => (
+            <div
+              key={f.titleBm}
+              className="bg-white rounded-xl border border-slate-200 shadow-sm p-6 flex flex-col gap-4"
+            >
+              <div className="w-12 h-12 rounded-lg bg-emerald-50 flex items-center justify-center">
+                {f.icon}
+              </div>
+              <h2 className="text-emerald-800 font-semibold text-lg leading-snug">
+                {t(lang, f.titleBm, f.titleEn)}
+              </h2>
+              <p className="text-slate-600 text-sm leading-relaxed">
+                {t(lang, f.descBm, f.descEn)}
+              </p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Belajar section */}
+      <section className="bg-teal-50 border-y border-teal-100">
+        <div className="max-w-4xl mx-auto px-4 py-14 text-center">
+          <h2 className="text-2xl sm:text-3xl font-bold text-teal-800 mb-4">
+            {t(
+              lang,
+              "Ingin memahami faraid dengan lebih lanjut?",
+              "Want to understand faraid in more depth?"
+            )}
+          </h2>
+          <p className="text-teal-700 mb-8 max-w-xl mx-auto leading-relaxed">
+            {t(
+              lang,
+              "Layari laman Belajar kami untuk memahami istilah-istilah faraid, cara pengiraan, dan hak setiap waris.",
+              "Visit our Learn page to understand faraid terminology, calculation methods, and the rights of each heir."
+            )}
+          </p>
+          <Link
+            href="/belajar"
+            className="inline-block bg-teal-700 text-white font-semibold px-7 py-3 rounded-xl hover:bg-teal-800 active:scale-95 transition-all"
+          >
+            {t(lang, "Belajar Faraid", "Learn Faraid")} &rarr;
+          </Link>
+        </div>
+      </section>
     </div>
   );
 }
