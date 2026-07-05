@@ -130,12 +130,18 @@ export function explainShare(share: Share, lang: Lang): string {
   return REASONS[share.reason]?.[lang] ?? "";
 }
 
+const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
+
+/** Display fraction in lowest terms (engine emits over the asl al-mas'alah,
+ *  e.g. 3/24 — shown to users as 1/8). */
 export function fractionText(share: Share): string {
   if (share.basis === "baitulmal") return "—";
   const [num, den] = share.fraction;
   if (num === 0) return "0";
   if (den === 1) return `${num}`;
-  return `${num}/${den}`;
+  const d = gcd(num, den);
+  const [n2, d2] = [num / d, den / d];
+  return d2 === 1 ? `${n2}` : `${n2}/${d2}`;
 }
 
 export const GLOSSARY: { term: string; ar?: string; bm: string; en: string }[] = [

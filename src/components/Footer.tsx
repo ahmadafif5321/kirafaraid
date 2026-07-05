@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 export default function Footer() {
   return (
     <footer className="bg-slate-100 border-t border-slate-200">
@@ -17,6 +19,31 @@ export default function Footer() {
           </strong>
           .
         </p>
+
+        <nav
+          aria-label="Maklumat"
+          className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 pt-3 border-t border-slate-200 text-xs"
+        >
+          <Link
+            href="/metodologi"
+            className="text-slate-500 hover:text-slate-700 underline underline-offset-2"
+          >
+            Metodologi
+          </Link>
+          <Link
+            href="/penafian"
+            className="text-slate-500 hover:text-slate-700 underline underline-offset-2"
+          >
+            Penafian
+          </Link>
+          <Link
+            href="/privasi"
+            className="text-slate-500 hover:text-slate-700 underline underline-offset-2"
+          >
+            Privasi
+          </Link>
+        </nav>
+
         <p className="text-slate-400 text-xs pt-3 border-t border-slate-200">
           Mengikut mazhab Syafie, diselaraskan dengan amalan e-Faraid JAKIM.
           <span className="mx-2 hidden sm:inline">&bull;</span>

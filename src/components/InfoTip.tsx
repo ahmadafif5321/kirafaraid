@@ -25,12 +25,12 @@ export default function InfoTip({ text }: { text: string }) {
         aria-label="Bantuan"
         aria-expanded={open}
         aria-haspopup="dialog"
-        className="ml-1.5 inline-flex h-4 w-4 items-center justify-center rounded-full border border-emerald-400 text-[10px] font-bold text-emerald-600 hover:bg-emerald-50"
+        className="ml-1.5 inline-flex h-4 w-4 items-center justify-center rounded-full border border-[color-mix(in_srgb,var(--kf-emerald)_55%,transparent)] text-[10px] font-bold text-[var(--kf-emerald)] transition-colors hover:bg-[var(--kf-mint)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--kf-emerald)_35%,transparent)]"
       >
         ?
       </button>
       {open && (
-        <span role="tooltip" className="absolute left-0 top-6 z-20 block w-60 max-w-[calc(100vw-2rem)] rounded-lg border border-gray-200 bg-white p-2.5 text-xs leading-relaxed text-gray-600 shadow-lg">
+        <span role="tooltip" className="absolute left-0 top-6 z-20 block w-60 max-w-[calc(100vw-2rem)] rounded-[var(--kf-radius-sm)] border border-[color-mix(in_srgb,var(--kf-olive)_25%,transparent)] bg-[var(--kf-white)] p-2.5 text-xs leading-relaxed text-[var(--kf-charcoal)] shadow-[var(--kf-shadow-soft)]">
           {text}
         </span>
       )}

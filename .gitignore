@@ -45,3 +45,4 @@ next-env.d.ts
 
 # keep the template (no secrets)
 !.env.example
+.superpowers/

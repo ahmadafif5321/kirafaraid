@@ -1,10 +1,32 @@
 "use client";
 
+// Keputusan Faraid — the results page. "Modern Amanah" look: ivory context,
+// white cards, emerald structure, gold reserved for fractions and key values.
+// The engine + pure modules are the single source of truth; this file only
+// arranges and narrates what they produced. Peta Waris is the hero: selecting a
+// heir there scrolls to and briefly highlights its explanation card below.
+
+import { useCallback, useMemo, useRef, useState } from "react";
 import type { FaraidResult, FaraidInput } from "@/lib/faraid/types";
 import type { EstateBreakdown } from "@/lib/faraid/estate";
-import { heirLabel, explainShare, fractionText } from "@/lib/faraid/explain";
 import { rm } from "@/lib/format";
 import { useLang, t } from "@/lib/i18n";
+
+import { blockedHeirs } from "@/lib/faraid/blockedHeirs";
+import { detectRedFlags } from "@/lib/faraid/redFlags";
+import { reasoningTrace } from "@/lib/faraid/reasoningTrace";
+import { buildActionPlan } from "@/lib/pusaka/actionPlan";
+
+import AnimatedNumber from "@/components/ui/AnimatedNumber";
+import GeometricDivider from "@/components/ui/GeometricDivider";
+import MotionReveal from "@/components/ui/MotionReveal";
+import PetaWaris from "@/components/PetaWaris";
+import ShareExplanationsPanel from "@/components/results/ShareExplanationsPanel";
+import BlockedHeirsPanel from "@/components/results/BlockedHeirsPanel";
+import ReasoningTracePanel from "@/components/results/ReasoningTracePanel";
+import RedFlagsPanel from "@/components/results/RedFlagsPanel";
+import ActionPlanPanel from "@/components/results/ActionPlanPanel";
+import PusakaPackCta from "@/components/results/PusakaPackCta";
 
 interface ResultsProps {
   result: FaraidResult;
@@ -13,74 +35,152 @@ interface ResultsProps {
   onReset: () => void;
 }
 
+function SectionHeading({ children }: { children: React.ReactNode }) {
+  return (
+    <h3 className="mb-3 text-base font-bold text-[var(--kf-emerald-deep)]">{children}</h3>
+  );
+}
+
 export default function Results({ result, breakdown, input, onReset }: ResultsProps) {
   const { lang } = useLang();
-  const total = result.shares.reduce((sum, s) => sum + s.amount, 0);
+  const total = useMemo(
+    () => result.shares.reduce((sum, s) => sum + s.amount, 0),
+    [result.shares],
+  );
+
+  // Precompute every derived view once — pure functions off input + result.
+  const blocked = useMemo(
+    () => (input ? blockedHeirs(input, result) : []),
+    [input, result],
+  );
+  const flags = useMemo(
+    () => (input ? detectRedFlags({ input, result, breakdown }) : []),
+    [input, result, breakdown],
+  );
+  const trace = useMemo(
+    () => (input ? reasoningTrace(input, result) : []),
+    [input, result],
+  );
+  const actionPlan = useMemo(
+    () =>
+      input
+        ? buildActionPlan({
+            input,
+            result,
+            breakdown,
+            flagIds: flags.map((f) => f.id),
+            hasAccount: false,
+          })
+        : [],
+    [input, result, breakdown, flags],
+  );
+
+  // Peta Waris ↔ explanation card link. Selecting a heir scrolls to its card
+  // and flashes a gold outline that fades after ~2s.
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  const [highlightKey, setHighlightKey] = useState<string | null>(null);
+  const clearTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const handleSelect = useCallback((key: string) => {
+    setSelectedKey(key);
+    setHighlightKey(key);
+
+    const el = typeof document !== "undefined" ? document.getElementById(`heir-${key}`) : null;
+    if (el) {
+      const reduce =
+        typeof window !== "undefined" &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
+    }
+
+    if (clearTimer.current) clearTimeout(clearTimer.current);
+    clearTimer.current = setTimeout(() => setHighlightKey(null), 2000);
+  }, []);
+
+  const sharesReceiving = result.shares.filter((s) => s.key !== "baitulmal").length;
+  const hasBaitulmal = result.shares.some((s) => s.key === "baitulmal");
 
   return (
-    <div className="max-w-2xl mx-auto px-4 py-6 space-y-5">
-      {/* Header */}
-      <div className="flex items-center justify-between">
+    <div className="mx-auto max-w-2xl space-y-6 px-4 py-6">
+      {/* 1 · Header */}
+      <MotionReveal className="flex items-start justify-between gap-4">
         <div>
-          <h2 className="text-xl font-bold text-emerald-800">
+          <h2 className="text-xl font-bold text-[var(--kf-emerald-deep)]">
             {t(lang, "Keputusan Faraid", "Faraid Result")}
           </h2>
-          <p className="text-xs text-gray-400 mt-0.5">
-            {t(lang, `Harta: ${rm(result.estate)}`, `Estate: ${rm(result.estate)}`)}
+          <p className="mt-1 text-sm text-[var(--kf-olive)]">
+            {t(lang, "Harta bersih", "Net estate")}:{" "}
+            <AnimatedNumber
+              value={result.estate}
+              format={rm}
+              className="font-bold text-[var(--kf-charcoal)]"
+            />
           </p>
+          {breakdown && (
+            <p className="mt-0.5 text-xs text-[var(--kf-olive)]">
+              {t(lang, "selepas hutang & belanja", "after debts & expenses")}
+            </p>
+          )}
         </div>
         <button
           onClick={onReset}
-          className="text-sm px-3 py-1.5 rounded-lg border border-emerald-300 text-emerald-700 hover:bg-emerald-50 transition-colors font-medium"
+          className="kf-focus kf-touch shrink-0 rounded-lg border border-[var(--kf-emerald)] px-3 py-1.5 text-sm font-medium text-[var(--kf-emerald)] transition-colors hover:bg-[var(--kf-mint)]"
         >
           ↺ {t(lang, "Kira semula", "Recalculate")}
         </button>
-      </div>
+      </MotionReveal>
 
-      {/* Awl / Radd badges */}
-      {(result.awlApplied || result.raddApplied) && (
-        <div className="flex flex-wrap gap-2">
-          {result.awlApplied && (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-orange-100 text-orange-700 border border-orange-200">
-              ⚖ {t(lang, "'Awl dipakai — bahagian tetap melebihi 100%", "'Awl applied — fixed shares exceed 100%")}
-            </span>
-          )}
-          {result.raddApplied && (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-sky-100 text-sky-700 border border-sky-200">
-              ↩ {t(lang, "Radd dipakai — lebihan dikembalikan", "Radd applied — surplus returned")}
-            </span>
-          )}
-        </div>
-      )}
-
-      {/* Advisories */}
+      {/* Advisory notes from the engine. */}
       {result.notes.length > 0 && (
-        <div className="rounded-xl bg-amber-50 border border-amber-200 p-4 space-y-2">
-          <p className="text-sm font-semibold text-amber-800">
+        <div className="kf-card border-l-4" style={{ borderLeftColor: "var(--kf-amber)" }}>
+          <p className="text-sm font-semibold text-[var(--kf-charcoal)]">
             {t(lang, "Makluman Penting", "Important Notices")}
           </p>
-          {result.notes.map((note, i) => (
-            <p key={i} className="text-sm text-amber-700 leading-relaxed">
-              • {note}
-            </p>
-          ))}
+          <div className="mt-1.5 space-y-1">
+            {result.notes.map((note, i) => (
+              <p key={i} className="text-xs leading-relaxed text-[var(--kf-olive)]">
+                • {note}
+              </p>
+            ))}
+          </div>
         </div>
       )}
 
-      {/* Estate breakdown (Malaysia full mode) */}
+      {/* 2 · Estate breakdown (Malaysia full mode) */}
       {breakdown && (
-        <div className="rounded-xl bg-teal-50 border border-teal-100 p-4">
-          <p className="text-sm font-semibold text-teal-800 mb-3">
-            {t(lang, "Pengiraan Harta Bersih (Mod Malaysia)", "Net Estate Calculation (Malaysia Mode)")}
+        <MotionReveal className="kf-card-sand">
+          <p className="mb-3 text-sm font-semibold text-[var(--kf-emerald-deep)]">
+            {t(
+              lang,
+              "Pengiraan Harta Bersih (Mod Malaysia)",
+              "Net Estate Calculation (Malaysia Mode)",
+            )}
           </p>
           <div className="space-y-1.5">
             {breakdown.steps.map((s, i) => {
               const isLast = i === breakdown.steps.length - 1;
               const isDeduction = s.amount < 0;
               return (
-                <div key={i} className={`flex justify-between text-sm ${isLast ? "pt-2 mt-1 border-t border-teal-200 font-semibold" : ""}`}>
-                  <span className={isLast ? "text-teal-800" : "text-gray-600"}>{s.label}</span>
-                  <span className={isLast ? "text-teal-800" : isDeduction ? "text-red-600" : "text-gray-800"}>
+                <div
+                  key={i}
+                  className={`flex justify-between text-sm ${
+                    isLast
+                      ? "mt-1 border-t border-[color-mix(in_srgb,var(--kf-olive)_25%,transparent)] pt-2 font-semibold"
+                      : ""
+                  }`}
+                >
+                  <span className={isLast ? "text-[var(--kf-charcoal)]" : "text-[var(--kf-olive)]"}>
+                    {s.label}
+                  </span>
+                  <span
+                    className={
+                      isLast
+                        ? "text-[var(--kf-emerald-deep)]"
+                        : isDeduction
+                          ? "text-[var(--kf-amber)]"
+                          : "text-[var(--kf-charcoal)]"
+                    }
+                  >
                     {rm(s.amount)}
                   </span>
                 </div>
@@ -88,136 +188,181 @@ export default function Results({ result, breakdown, input, onReset }: ResultsPr
             })}
           </div>
           {breakdown.wasiyyahCapped && (
-            <p className="mt-2 text-xs text-amber-600">
+            <p className="mt-2 text-xs text-[var(--kf-amber)]">
               ⚠ {t(lang, "Wasiat telah dihadkan kepada 1/3 harta.", "Bequest was capped at 1/3 of the estate.")}
             </p>
           )}
-        </div>
+        </MotionReveal>
       )}
 
-      {/* Shares */}
-      <div className="space-y-3">
-        {result.shares.map((share) => (
-          <div
-            key={share.key}
-            className="rounded-xl border border-gray-100 shadow-sm bg-white overflow-hidden"
-          >
-            <div className="p-4 grid grid-cols-2 sm:grid-cols-4 gap-3">
-              {/* Heir name + count */}
-              <div className="col-span-2 sm:col-span-1">
-                <p className="text-xs text-gray-400 mb-0.5">{t(lang, "Waris", "Heir")}</p>
-                <p className="font-semibold text-gray-800 text-sm leading-snug">
-                  {heirLabel(share.key, lang)}
-                </p>
-                {share.count > 1 && (
-                  <p className="text-xs text-gray-400 mt-0.5">
-                    × {share.count} {t(lang, "orang", "persons")}
-                  </p>
-                )}
-              </div>
+      {/* 3 · Peta Waris — the hero */}
+      {input && (
+        <MotionReveal className="kf-card kf-pattern-bg">
+          <SectionHeading>🌳 {t(lang, "Peta Waris", "Heir Map")}</SectionHeading>
+          <PetaWaris
+            input={input}
+            result={result}
+            selectedKey={selectedKey}
+            onSelect={handleSelect}
+          />
+          <p className="mt-3 text-center text-xs text-[var(--kf-olive)]">
+            {t(
+              lang,
+              "Ketik mana-mana waris untuk melihat penjelasan bahagiannya.",
+              "Tap any heir to jump to its share explanation.",
+            )}
+          </p>
+        </MotionReveal>
+      )}
 
-              {/* Fraction */}
-              <div>
-                <p className="text-xs text-gray-400 mb-0.5">{t(lang, "Bahagian", "Share")}</p>
-                <p className="font-bold text-emerald-700 text-xl leading-none mt-1">
-                  {fractionText(share)}
-                </p>
-              </div>
+      {/* 4 · Key summary strip */}
+      <MotionReveal className="flex flex-wrap items-center gap-2">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--kf-mint)] px-3 py-1 text-xs font-semibold text-[var(--kf-emerald-deep)]">
+          {t(
+            lang,
+            `${sharesReceiving} waris menerima bahagian`,
+            `${sharesReceiving} heirs receive a share`,
+          )}
+        </span>
+        {result.awlApplied && (
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--kf-gold)] px-3 py-1 text-xs font-semibold text-[var(--kf-amber)]">
+            ⚖ {t(lang, "'Awl dipakai", "'Awl applied")}
+          </span>
+        )}
+        {result.raddApplied && (
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--kf-gold)] px-3 py-1 text-xs font-semibold text-[var(--kf-emerald)]">
+            ↩ {t(lang, "Radd dipakai", "Radd applied")}
+          </span>
+        )}
+        {hasBaitulmal && (
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[color-mix(in_srgb,var(--kf-olive)_35%,transparent)] px-3 py-1 text-xs font-medium text-[var(--kf-olive)]">
+            🏛️ {t(lang, "Ada bahagian Baitulmal", "Includes Baitulmal")}
+          </span>
+        )}
+      </MotionReveal>
 
-              {/* Group total */}
-              <div>
-                <p className="text-xs text-gray-400 mb-0.5">{t(lang, "Jumlah", "Total")}</p>
-                <p className="font-semibold text-gray-800 text-sm">{rm(share.amount)}</p>
-              </div>
+      {/* 5 · Penjelasan Setiap Waris */}
+      <MotionReveal>
+        <SectionHeading>{t(lang, "Penjelasan Setiap Waris", "Each Heir's Share")}</SectionHeading>
+        <ShareExplanationsPanel result={result} lang={lang} highlightKey={highlightKey} />
+      </MotionReveal>
 
-              {/* Per-person (only when multiple) */}
-              {share.count > 1 && (
-                <div>
-                  <p className="text-xs text-gray-400 mb-0.5">{t(lang, "Setiap seorang", "Per person")}</p>
-                  <p className="font-semibold text-gray-800 text-sm">{rm(share.amountEach)}</p>
-                </div>
-              )}
-            </div>
+      {/* 6 · Waris Yang Terhalang */}
+      {blocked.length > 0 && (
+        <MotionReveal>
+          <SectionHeading>{t(lang, "Waris Yang Terhalang", "Blocked Heirs")}</SectionHeading>
+          <BlockedHeirsPanel blocked={blocked} lang={lang} />
+        </MotionReveal>
+      )}
 
-            {/* Explanation — the teaching section */}
-            <div className="bg-emerald-50 border-t border-emerald-100 px-4 py-2.5">
-              <p className="text-xs text-emerald-700 leading-relaxed italic">
-                {explainShare(share, lang)}
-              </p>
-            </div>
-          </div>
-        ))}
-      </div>
+      {/* 7 · Bagaimana kiraan ini dibuat */}
+      {trace.length > 0 && (
+        <MotionReveal>
+          <SectionHeading>
+            {t(lang, "Bagaimana kiraan ini dibuat", "How this was calculated")}
+          </SectionHeading>
+          <ReasoningTracePanel steps={trace} lang={lang} />
+        </MotionReveal>
+      )}
 
-      {/* Total bar */}
-      <div className="rounded-xl bg-emerald-700 px-5 py-4 flex items-center justify-between">
-        <span className="text-white font-medium text-sm">
+      {/* 8 · Perkara Yang Perlu Disemak */}
+      {flags.length > 0 && (
+        <MotionReveal>
+          <SectionHeading>{t(lang, "Perkara Yang Perlu Disemak", "Points to Check")}</SectionHeading>
+          <RedFlagsPanel flags={flags} lang={lang} />
+        </MotionReveal>
+      )}
+
+      {/* 9 · Apa Perlu Dibuat Selepas Ini? */}
+      {actionPlan.length > 0 && (
+        <MotionReveal>
+          <SectionHeading>
+            {t(lang, "Apa Perlu Dibuat Selepas Ini?", "What To Do Next")}
+          </SectionHeading>
+          <ActionPlanPanel items={actionPlan} lang={lang} />
+        </MotionReveal>
+      )}
+
+      {/* 10 · Total bar */}
+      <MotionReveal className="flex items-center justify-between rounded-[var(--kf-radius)] bg-[var(--kf-emerald)] px-5 py-4">
+        <span className="text-sm font-medium text-white">
           {t(lang, "Jumlah diagihkan", "Total distributed")}
         </span>
-        <span className="text-white font-bold text-xl">{rm(total)}</span>
-      </div>
+        <AnimatedNumber value={total} format={rm} className="text-xl font-bold text-white" />
+      </MotionReveal>
 
-      {/* Disclaimer */}
-      <p className="text-xs text-gray-400 text-center leading-relaxed px-2 border-t pt-4">
-        {t(
-          lang,
-          "Kiraan ini adalah panduan sahaja berdasarkan mazhab Syafie selaras dengan amalan JAKIM e-Faraid. Untuk pengesahan dan pembahagian rasmi, sila rujuk pegawai faraid atau mahkamah syariah yang berkenaan.",
-          "This calculation is a guide only, based on the Shafi'i school aligned with JAKIM e-Faraid practice. For official confirmation and distribution, please consult a faraid officer or the relevant Syariah court."
-        )}
-      </p>
-
-      {/* Document funnel CTA — save case & generate the official summary */}
+      {/* 11 · CTA section */}
       {input && (
-        <div className="rounded-xl bg-white border-2 border-emerald-600 p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <MotionReveal className="kf-card border-2 border-[var(--kf-emerald)]">
+          <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
+            <div>
+              <p className="text-sm font-semibold text-[var(--kf-emerald-deep)]">
+                {t(lang, "Simpan kes & jana Ringkasan Pembahagian", "Save this case & generate the summary")}
+              </p>
+              <p className="mt-0.5 text-xs text-[var(--kf-olive)]">
+                {t(
+                  lang,
+                  "Daftar akaun percuma untuk simpan kes ini, namakan waris, dan jana dokumen untuk dicetak.",
+                  "Create a free account to save this case, name the heirs, and generate a printable document.",
+                )}
+              </p>
+            </div>
+            <a
+              href={`/daftar?seed=${encodeURIComponent(btoa(JSON.stringify(input)))}`}
+              className="kf-focus kf-touch inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-[var(--kf-emerald)] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[var(--kf-emerald-deep)]"
+            >
+              {t(lang, "Daftar & Jana", "Sign up & Generate")} →
+            </a>
+          </div>
+        </MotionReveal>
+      )}
+
+      <MotionReveal>
+        <PusakaPackCta lang={lang} />
+      </MotionReveal>
+
+      {/* Sadaqah CTA */}
+      <MotionReveal className="kf-card-sand">
+        <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
           <div>
-            <p className="text-sm font-semibold text-emerald-800">
-              {t(lang, "Simpan kes & jana Ringkasan Pembahagian", "Save this case & generate the summary")}
+            <p className="text-sm font-semibold text-[var(--kf-emerald-deep)]">
+              {t(lang, "Ingin sedekahkan sebahagian?", "Give part as sadaqah?")}
             </p>
-            <p className="text-xs text-emerald-600 mt-0.5">
+            <p className="mt-0.5 text-xs text-[var(--kf-olive)]">
               {t(
                 lang,
-                "Daftar akaun percuma untuk simpan kes ini, namakan waris, dan jana dokumen untuk dicetak.",
-                "Create a free account to save this case, name the heirs, and generate a printable document.",
+                "Gunakan bahagian anda sebagai titik tolak untuk bersedekah secara sukarela.",
+                "Use your share as a starting point for a voluntary sadaqah contribution.",
               )}
             </p>
           </div>
           <a
-            href={`/daftar?seed=${encodeURIComponent(btoa(JSON.stringify(input)))}`}
-            className="shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold transition-colors"
+            href={`/sadaqah?from=faraid&amount=${total}`}
+            className="kf-focus kf-touch inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-[var(--kf-emerald)] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[var(--kf-emerald-deep)]"
           >
-            {t(lang, "Daftar & Jana", "Sign up & Generate")} →
+            {t(lang, "Pergi ke Sedekah", "Go to Sadaqah")} →
           </a>
         </div>
-      )}
+      </MotionReveal>
 
-      {/* Sadaqah CTA */}
-      <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div>
-          <p className="text-sm font-semibold text-emerald-800">
-            {t(lang, "Ingin sedekahkan sebahagian?", "Give part as sadaqah?")}
-          </p>
-          <p className="text-xs text-emerald-600 mt-0.5">
-            {t(
-              lang,
-              "Gunakan bahagian anda sebagai titik tolak untuk bersedekah secara sukarela.",
-              "Use your share as a starting point for a voluntary sadaqah contribution."
-            )}
-          </p>
-        </div>
-        <a
-          href={`/sadaqah?from=faraid&amount=${total}`}
-          className="shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition-colors"
-        >
-          {t(lang, "Pergi ke Sedekah", "Go to Sadaqah")} →
-        </a>
+      {/* 12 · Disclaimer */}
+      <div>
+        <GeometricDivider />
+        <p className="px-2 text-center text-xs leading-relaxed text-[var(--kf-olive)]">
+          {t(
+            lang,
+            "Kiraan ini adalah panduan sahaja berdasarkan mazhab Syafie selaras dengan amalan JAKIM e-Faraid. Untuk pengesahan dan pembahagian rasmi, sila rujuk pegawai faraid atau mahkamah syariah yang berkenaan.",
+            "This calculation is a guide only, based on the Shafi'i school aligned with JAKIM e-Faraid practice. For official confirmation and distribution, please consult a faraid officer or the relevant Syariah court.",
+          )}
+        </p>
       </div>
 
       {/* Bottom reset */}
       <button
         onClick={onReset}
-        className="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold transition-colors"
+        className="kf-focus kf-touch w-full rounded-[var(--kf-radius)] bg-[var(--kf-emerald)] py-3 font-semibold text-white transition-colors hover:bg-[var(--kf-emerald-deep)]"
       >
-        {t(lang, "↺  Kira semula", "↺  Recalculate")}
+        ↺ {t(lang, "Kira semula", "Recalculate")}
       </button>
     </div>
   );
