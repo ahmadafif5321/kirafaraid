@@ -4,7 +4,8 @@ services:
     environment:
       POSTGRES_DB: kirafaraid
       POSTGRES_USER: kirafaraid
-      POSTGRES_PASSWORD: kirafaraid
+      # Local-dev default only; set POSTGRES_PASSWORD in .env for any real deployment.
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-kirafaraid}
     ports:
       - "5439:5432"
     volumes:
@@ -25,8 +26,11 @@ services:
     build: .
     environment:
       # 'db' is the compose service hostname; use the INTERNAL port 5432 here.
-      DATABASE_URL: postgres://kirafaraid:kirafaraid@db:5432/kirafaraid
-      ADMIN_KEY: kirafaraid-admin
+      # All secrets come from .env — the ${VAR:?} form refuses to start without them.
+      DATABASE_URL: postgres://kirafaraid:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/kirafaraid
+      ADMIN_KEY: ${ADMIN_KEY:?set ADMIN_KEY in .env}
+      AUTH_SECRET: ${AUTH_SECRET:?set AUTH_SECRET in .env}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:?set ENCRYPTION_KEY in .env}
       NODE_ENV: production
     ports:
       - "3939:3000"
