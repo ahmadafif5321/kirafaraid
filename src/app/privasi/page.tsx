@@ -4,7 +4,7 @@ import GeometricDivider from "@/components/ui/GeometricDivider";
 import TrustBadge from "@/components/ui/TrustBadge";
 
 export const metadata: Metadata = {
-  title: "Privasi — KiraFaraid",
+  title: "Privasi",
   description:
     "Bagaimana KiraFaraid mengendalikan data anda: kiraan di peranti, penyulitan akaun pilihan, eksport dan pemadaman data, tiada analitik pihak ketiga.",
 };

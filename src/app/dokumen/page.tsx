@@ -3,7 +3,7 @@ import { requireUser } from "@/lib/auth/guard";
 import { getOrCreateProfile } from "@/lib/account/profile";
 import { listCases } from "@/lib/account/cases";
 
-export const metadata = { title: "Dokumen — KiraFaraid" };
+export const metadata = { title: "Dokumen" };
 
 export default async function DokumenPage() {
   const user = await requireUser();

@@ -10,6 +10,7 @@
 
 import type { FaraidInput, FaraidResult } from "@/lib/faraid/types";
 import { sharesToTiers, type PetaNode, type PetaTier } from "@/lib/faraid/petaWaris";
+import { HeirAvatar, DeceasedAvatar } from "@/components/ui/HeirAvatar";
 import { rm } from "@/lib/format";
 import { useLang, t } from "@/lib/i18n";
 
@@ -129,7 +130,7 @@ function NodeCard({
       <div
         className="flex min-h-[44px] min-w-[92px] flex-col items-center justify-center rounded-xl border border-dashed border-amber-300 bg-amber-50/60 px-3 py-2.5 text-center"
       >
-        <span className="text-2xl leading-none" aria-hidden="true">{node.emoji}</span>
+        <DeceasedAvatar size={28} />
         <span className="mt-1 text-xs font-semibold text-amber-800/90">{label}</span>
       </div>
     );
@@ -159,7 +160,7 @@ function NodeCard({
         </span>
       )}
 
-      <span className="text-2xl leading-none" aria-hidden="true">{node.emoji}</span>
+      <HeirAvatar kind={node.icon} size={30} />
       <span className="mt-1 text-xs font-semibold leading-snug text-gray-800">{label}</span>
 
       <span className="mt-1 text-sm font-bold leading-none text-emerald-700">{rm(node.amount)}</span>

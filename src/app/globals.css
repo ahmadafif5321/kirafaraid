@@ -135,7 +135,9 @@ body {
   }
 }
 
-/* Print: show only the document (.kf-print), hide nav/footer/everything else. */
+/* Print: show only the document (.kf-print), hide nav/footer/everything else.
+   Within a printed region, .print-hide removes CTAs, buttons and upsell cards —
+   display:none wins over the .kf-print * visibility rule, so no !important race. */
 @media print {
   body * {
     visibility: hidden;
@@ -149,6 +151,18 @@ body {
     left: 0;
     top: 0;
     width: 100%;
+  }
+  .print-hide {
+    display: none !important;
+  }
+  /* Results print: plain black-on-white regardless of the screen palette.
+     Scoped to .kf-print-plain so the standalone document page is untouched. */
+  .kf-print-plain,
+  .kf-print-plain * {
+    color: #111 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    border-color: #999 !important;
   }
   @page {
     size: A4;

@@ -1,26 +1,38 @@
 // Public analytics page — server component, BM default, no chart library.
+import type { Metadata } from "next";
 import Link from "next/link";
 import { getStats } from "@/lib/db";
 import { heirLabel } from "@/lib/faraid/explain";
 import { getSadaqahStats } from "@/lib/sadaqah/store";
-import { CATEGORY_LABELS } from "@/lib/sadaqah/causes";
-import type { SadaqahCategory } from "@/lib/sadaqah/types";
 import { rm } from "@/lib/format";
 
+export const metadata: Metadata = {
+  title: "Statistik Pusaka",
+  description:
+    "Data tanpa nama daripada pengiraan faraid dan sedekah sebenar di Malaysia — taburan waris, saiz harta dan sumbangan mengikut kategori.",
+};
+
 export const revalidate = 300; // ISR: refresh every 5 minutes
+
+// Below this many recorded cases, the per-category breakdown reads as
+// near-empty (e.g. "1 kes" bars) and signals low adoption rather than
+// real usage. Show a calm "still collecting data" state instead.
+const MATURITY_THRESHOLD = 25;
+// Sadaqah pledges are a separate, much lower-volume feature; a handful of
+// janji already reads as a believable running total, so it gets its own
+// smaller bar rather than being folded into the case-volume gate above.
+const SADAQAH_MATURITY_THRESHOLD = 3;
 
 export default async function StatistikPage() {
   const stats = await getStats();
   const hasData = stats.totalCases > 0;
+  const isMature = stats.totalCases >= MATURITY_THRESHOLD;
   const maxBucketCount = Math.max(...stats.byBucket.map((b) => b.count), 1);
   const sadaqahStats = await getSadaqahStats();
-  const maxSadaqahAmount = Math.max(
-    ...sadaqahStats.byCategory.map((b) => b.amount),
-    1
-  );
+  const sadaqahIsMature = sadaqahStats.totalPledges >= SADAQAH_MATURITY_THRESHOLD;
 
   return (
-    <div className="min-h-screen bg-emerald-50 py-12 px-4">
+    <div className="py-12 px-4">
       <div className="max-w-2xl mx-auto space-y-8">
 
         {/* Header */}
@@ -33,15 +45,23 @@ export default async function StatistikPage() {
           </p>
         </header>
 
-        {!hasData ? (
-          /* Empty state */
+        {!isMature ? (
+          /* Data collection state — shown until enough cases accumulate to
+             make per-category breakdowns meaningful (see MATURITY_THRESHOLD). */
           <div className="rounded-2xl bg-white border border-emerald-100 shadow-sm p-10 text-center space-y-4">
             <p className="text-emerald-700 text-lg font-medium">
-              Belum ada data — jadilah yang pertama!
+              {hasData
+                ? "Statistik awam akan dipaparkan setelah cukup data pengiraan terkumpul."
+                : "Belum ada data buat masa ini — jadilah yang pertama menyumbang."}
+            </p>
+            <p className="text-sm text-emerald-500">
+              Setiap kes yang disumbangkan adalah tanpa nama. Semasa
+              pengiraan, anda boleh pilih untuk menyumbang data tanpa nama
+              bagi membantu memperkaya statistik ini.
             </p>
             <Link
               href="/kira"
-              className="inline-block px-6 py-2 rounded-full bg-emerald-600 text-white text-sm font-medium hover:bg-emerald-700 transition-colors"
+              className="inline-block px-6 py-2 rounded-xl bg-emerald-600 text-white text-sm font-medium hover:bg-emerald-700 transition-colors"
             >
               Kira Faraid Sekarang
             </Link>
@@ -144,49 +164,33 @@ export default async function StatistikPage() {
           </>
         )}
 
-        {/* Sadaqah totals */}
-        <div className="rounded-2xl bg-white border border-emerald-100 shadow-sm p-6 space-y-4">
-          <h2 className="text-lg font-semibold text-emerald-800">
-            Sumbangan Sedekah
-          </h2>
-          {sadaqahStats.totalPledges === 0 ? (
-            <p className="text-sm text-emerald-400 italic">
-              Belum ada sumbangan sedekah direkodkan.
-            </p>
-          ) : (
-            <>
-              <div className="flex items-baseline gap-3">
-                <p className="text-4xl font-bold text-emerald-800">
+        {/* Sadaqah summary — full ledger with per-category bars lives on /sadaqah */}
+        <div className="rounded-2xl bg-white border border-emerald-100 shadow-sm p-6 flex items-center justify-between gap-4 flex-wrap">
+          <div>
+            <h2 className="text-lg font-semibold text-emerald-800">
+              Sumbangan Sedekah
+            </h2>
+            {sadaqahIsMature ? (
+              <p className="mt-1 text-sm text-emerald-600">
+                <span className="text-2xl font-bold text-emerald-800">
                   {rm(sadaqahStats.totalAmount)}
-                </p>
-                <p className="text-sm text-emerald-400">
-                  {sadaqahStats.totalPledges} janji
-                </p>
-              </div>
-              {sadaqahStats.byCategory.length > 0 && (
-                <ul className="space-y-3">
-                  {sadaqahStats.byCategory.map(({ category, amount }) => {
-                    const lbl = CATEGORY_LABELS[category as SadaqahCategory];
-                    const width = Math.round((amount / maxSadaqahAmount) * 100);
-                    return (
-                      <li key={category} className="space-y-1">
-                        <div className="flex justify-between text-sm text-emerald-700">
-                          <span>{lbl ? lbl.bm : category}</span>
-                          <span className="font-medium">{rm(amount)}</span>
-                        </div>
-                        <div className="w-full bg-emerald-100 rounded-full h-2.5">
-                          <div
-                            className="bg-emerald-500 h-2.5 rounded-full"
-                            style={{ width: `${width}%` }}
-                          />
-                        </div>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </>
-          )}
+                </span>{" "}
+                <span className="text-emerald-400">
+                  daripada {sadaqahStats.totalPledges} janji
+                </span>
+              </p>
+            ) : (
+              <p className="mt-1 text-sm text-emerald-400 italic">
+                Belum ada sumbangan sedekah direkodkan.
+              </p>
+            )}
+          </div>
+          <Link
+            href="/sadaqah"
+            className="text-sm font-semibold text-emerald-700 hover:text-emerald-800 whitespace-nowrap"
+          >
+            Lihat sedekah →
+          </Link>
         </div>
       </div>
     </div>

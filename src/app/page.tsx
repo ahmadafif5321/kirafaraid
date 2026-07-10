@@ -1,4 +1,5 @@
 "use client";
+import { useState } from "react";
 import Link from "next/link";
 import { useLang, t } from "@/lib/i18n";
 import Section from "@/components/ui/Section";
@@ -7,6 +8,8 @@ import MotionReveal from "@/components/ui/MotionReveal";
 import TrustBadge from "@/components/ui/TrustBadge";
 import AnimatedNumber from "@/components/ui/AnimatedNumber";
 import { SCENARIOS } from "@/lib/faraid/scenarios";
+import { HeirAvatar, DeceasedAvatar, ScenarioBadge } from "@/components/ui/HeirAvatar";
+import type { HeirIconKind } from "@/lib/faraid/petaWaris";
 import { rm } from "@/lib/format";
 
 const STEPS = [
@@ -86,6 +89,10 @@ const ACTION_PLAN = [
 
 export default function HomePage() {
   const { lang } = useLang();
+  // On small screens the scenario list gets long, so collapse to the first
+  // three and reveal the rest on demand. From md: up all six always show.
+  const [showAllScenarios, setShowAllScenarios] = useState(false);
+  const MOBILE_VISIBLE_SCENARIOS = 3;
 
   return (
     <div>
@@ -141,19 +148,19 @@ export default function HomePage() {
                 className="flex min-w-[100px] flex-col items-center justify-center rounded-xl border border-dashed px-3 py-2"
                 style={{ borderColor: "var(--kf-amber)", backgroundColor: "var(--kf-sand)" }}
               >
-                <span className="text-xl leading-none">🕊️</span>
+                <DeceasedAvatar size={28} />
                 <span className="mt-1 text-xs font-semibold" style={{ color: "var(--kf-amber)" }}>
                   {t(lang, "Si Mati", "Deceased")}
                 </span>
               </div>
               <span aria-hidden="true" className="h-4 w-px" style={{ backgroundColor: "var(--kf-emerald)", opacity: 0.25 }} />
               <div className="flex flex-wrap items-stretch justify-center gap-2">
-                <PreviewNode emoji="👩" labelBm="Isteri" labelEn="Wife" fraction="1/8" amount="RM37,500" />
-                <PreviewNode emoji="👵" labelBm="Ibu" labelEn="Mother" fraction="1/6" amount="RM50,000" />
+                <PreviewNode icon="female" labelBm="Isteri" labelEn="Wife" fraction="1/8" amount="RM37,500" />
+                <PreviewNode icon="female" labelBm="Ibu" labelEn="Mother" fraction="1/6" amount="RM50,000" />
               </div>
               <span aria-hidden="true" className="h-4 w-px" style={{ backgroundColor: "var(--kf-emerald)", opacity: 0.25 }} />
               <PreviewNode
-                emoji="👦👧"
+                icon="neutral"
                 labelBm="Anak-anak"
                 labelEn="Children"
                 fraction={t(lang, "baki", "residue")}
@@ -176,12 +183,20 @@ export default function HomePage() {
       >
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {SCENARIOS.map((s, i) => (
-            <MotionReveal key={s.id} delay={i * 70}>
+            <MotionReveal
+              key={s.id}
+              delay={i * 70}
+              className={
+                i >= MOBILE_VISIBLE_SCENARIOS && !showAllScenarios
+                  ? "hidden md:block"
+                  : ""
+              }
+            >
               <Link
                 href={`/kira?senario=${s.id}`}
                 className="kf-card kf-focus flex h-full flex-col gap-2 transition-transform hover:-translate-y-1"
               >
-                <span className="text-3xl leading-none" aria-hidden="true">{s.emoji}</span>
+                <ScenarioBadge kind={s.icon} />
                 <h3 className="font-semibold leading-snug" style={{ color: "var(--kf-emerald-deep)" }}>
                   {t(lang, s.titleBm, s.titleEn)}
                 </h3>
@@ -192,6 +207,21 @@ export default function HomePage() {
             </MotionReveal>
           ))}
         </div>
+        {SCENARIOS.length > MOBILE_VISIBLE_SCENARIOS && (
+          <div className="mt-4 md:hidden">
+            <button
+              type="button"
+              onClick={() => setShowAllScenarios((v) => !v)}
+              aria-expanded={showAllScenarios}
+              className="kf-touch kf-focus w-full rounded-xl border px-4 py-3 text-sm font-semibold transition-colors"
+              style={{ borderColor: "var(--kf-emerald)", color: "var(--kf-emerald-deep)" }}
+            >
+              {showAllScenarios
+                ? t(lang, "Tunjukkan kurang", "Show fewer")
+                : t(lang, "Lihat semua situasi", "See all situations")}
+            </button>
+          </div>
+        )}
       </Section>
 
       {/* 3. Cara KiraFaraid membantu */}
@@ -244,7 +274,7 @@ export default function HomePage() {
           ))}
         </div>
         <p className="mt-8 text-sm leading-relaxed" style={{ color: "var(--kf-olive)" }}>
-          <AnimatedNumber value={76} format={(n) => `${Math.round(n)}+`} className="font-bold" />
+          <AnimatedNumber value={150} format={(n) => `${Math.round(n)}+`} className="font-bold" />
           {" "}
           {t(lang, "ujian automatik menyemak konsistensi kiraan pada setiap kemas kini.", "automated tests check calculation consistency on every update.")}
           {" "}
@@ -360,13 +390,13 @@ export default function HomePage() {
 }
 
 function PreviewNode({
-  emoji,
+  icon,
   labelBm,
   labelEn,
   fraction,
   amount,
 }: {
-  emoji: string;
+  icon: HeirIconKind;
   labelBm: string;
   labelEn: string;
   fraction: string;
@@ -378,7 +408,7 @@ function PreviewNode({
       className="flex min-w-[100px] flex-col items-center justify-center rounded-xl border bg-white px-3 py-2 shadow-sm"
       style={{ borderColor: "color-mix(in srgb, var(--kf-olive) 22%, transparent)" }}
     >
-      <span className="text-xl leading-none">{emoji}</span>
+      <HeirAvatar kind={icon} size={28} />
       <span className="mt-1 text-xs font-semibold text-gray-800">{t(lang, labelBm, labelEn)}</span>
       <span className="mt-1 text-sm font-bold leading-none" style={{ color: "var(--kf-emerald)" }}>{amount}</span>
       <span className="mt-0.5 text-[11px] font-semibold" style={{ color: "var(--kf-gold)" }}>{fraction}</span>

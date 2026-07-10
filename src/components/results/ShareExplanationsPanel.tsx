@@ -2,7 +2,7 @@
 
 // Penjelasan Setiap Waris — one teaching card per share.
 //
-// Each card carries the heir emoji (shared with Peta Waris via heirEmoji), heir
+// Each card carries the heir avatar (shared with Peta Waris via heirIcon), heir
 // label, its fraction in gold, percentage of the estate, group + per-person RM,
 // a thin share strip whose width tracks the share's ratio, and the plain-language
 // "why this share" line. Cards get an id anchor (heir-<key>) so the Peta Waris
@@ -11,7 +11,8 @@
 import type { FaraidResult, Share } from "@/lib/faraid/types";
 import type { Lang } from "@/lib/faraid/explain";
 import { heirLabel, explainShare, fractionText } from "@/lib/faraid/explain";
-import { heirEmoji } from "@/lib/faraid/petaWaris";
+import { heirIcon } from "@/lib/faraid/petaWaris";
+import { HeirAvatar } from "@/components/ui/HeirAvatar";
 import { rm } from "@/lib/format";
 import { t } from "@/lib/i18n";
 
@@ -64,9 +65,7 @@ export default function ShareExplanationsPanel({
             }
           >
             <div className="flex items-start gap-3">
-              <span className="text-2xl leading-none pt-0.5" aria-hidden="true">
-                {heirEmoji(share.key)}
-              </span>
+              <HeirAvatar kind={heirIcon(share.key)} size={34} className="mt-0.5" />
 
               <div className="min-w-0 flex-1">
                 <div className="flex items-baseline justify-between gap-3">
@@ -125,8 +124,7 @@ export default function ShareExplanationsPanel({
               const why = explainShare(share, lang);
               if (!why) return null;
               return (
-                <p className="mt-3 border-t border-[color-mix(in_srgb,var(--kf-olive)_18%,transparent)] pt-2.5 text-xs leading-relaxed text-[var(--kf-olive)]">
-                  <span aria-hidden="true">💡 </span>
+                <p className="mt-3 border-l-2 border-[color-mix(in_srgb,var(--kf-emerald)_40%,transparent)] pl-3 text-xs leading-relaxed text-[var(--kf-olive)]">
                   {why}
                 </p>
               );

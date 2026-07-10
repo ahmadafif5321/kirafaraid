@@ -1,7 +1,7 @@
 import { requireUser } from "@/lib/auth/guard";
 import DeleteAccountButton from "@/components/account/DeleteAccountButton";
 
-export const metadata = { title: "Akaun — KiraFaraid" };
+export const metadata = { title: "Akaun" };
 
 export default async function AkaunPage() {
   const user = await requireUser();

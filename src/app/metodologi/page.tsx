@@ -4,7 +4,7 @@ import GeometricDivider from "@/components/ui/GeometricDivider";
 import TrustBadge from "@/components/ui/TrustBadge";
 
 export const metadata: Metadata = {
-  title: "Metodologi — KiraFaraid",
+  title: "Metodologi",
   description:
     "Bagaimana KiraFaraid mengira pembahagian faraid: mazhab Syafie, urutan Mod Malaysia, ujian automatik, dan had alat ini.",
 };
@@ -23,7 +23,7 @@ export default function MetodologiPage() {
         <div className="flex flex-wrap gap-2 mb-8">
           <TrustBadge label="Mazhab Syafie" />
           <TrustBadge label="Selaras e-Faraid JAKIM" />
-          <TrustBadge label="147 ujian automatik" />
+          <TrustBadge label="150+ ujian automatik" />
         </div>
 
         <div className="space-y-8">
@@ -101,7 +101,7 @@ export default function MetodologiPage() {
             <p className="text-slate-700 leading-relaxed mb-3">
               Input yang sama sentiasa memberikan keputusan yang sama — kiraan
               menggunakan pecahan integer yang tepat, bukan titik apungan (floating
-              point), jadi ia sepadan dengan kiraan tangan. Enjin ini disokong oleh 147
+              point), jadi ia sepadan dengan kiraan tangan. Enjin ini disokong oleh lebih 150
               ujian automatik merangkumi kes klasik seperti &apos;awl, radd,
               Umariyyatayn, dan Akdariyya. Satu skrip berasingan (
               <code className="text-xs bg-slate-100 px-1 py-0.5 rounded">
@@ -113,7 +113,7 @@ export default function MetodologiPage() {
             <p className="text-slate-500 text-sm leading-relaxed">
               The same input always produces the same result — the engine uses exact
               integer fractions rather than floating-point math, so it matches
-              hand-calculation. It is backed by 147 automated tests covering classic
+              hand-calculation. It is backed by over 150 automated tests covering classic
               cases such as &apos;awl, radd, Umariyyatayn, and Akdariyya. A separate
               script cross-checks this calculator&apos;s output against official JAKIM
               e-Faraid worked examples.

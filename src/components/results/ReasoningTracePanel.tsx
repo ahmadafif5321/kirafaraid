@@ -4,18 +4,9 @@
 // numbered list. Closed by default with a clear summary row. Steps are
 // precomputed by reasoningTrace(); this panel only narrates them.
 
-import type { TraceStep, TraceKind } from "@/lib/faraid/reasoningTrace";
+import type { TraceStep } from "@/lib/faraid/reasoningTrace";
 import type { Lang } from "@/lib/faraid/explain";
 import { t } from "@/lib/i18n";
-
-const KIND_ICON: Record<TraceKind, string> = {
-  context: "📋",
-  fardh: "📖",
-  asabah: "⚖️",
-  awl: "↕️",
-  radd: "↩️",
-  baitulmal: "🏛️",
-};
 
 export default function ReasoningTracePanel({
   steps,
@@ -60,9 +51,6 @@ export default function ReasoningTracePanel({
             </div>
             <div className="min-w-0 pb-1">
               <p className="text-sm font-semibold text-[var(--kf-charcoal)]">
-                <span aria-hidden="true" className="mr-1.5">
-                  {KIND_ICON[step.kind]}
-                </span>
                 {t(lang, step.titleBm, step.titleEn)}
               </p>
               <p className="mt-0.5 text-xs leading-relaxed text-[var(--kf-olive)]">

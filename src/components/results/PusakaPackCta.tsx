@@ -22,7 +22,7 @@ export default function PusakaPackCta({ lang }: { lang: Lang }) {
         <span
           className="shrink-0 rounded-full border border-[color-mix(in_srgb,var(--kf-olive)_35%,transparent)] px-2.5 py-0.5 text-[10px] font-medium text-[var(--kf-olive)]"
         >
-          {t(lang, "Export PDF / Excel — akan datang", "Export PDF / Excel — coming soon")}
+          {t(lang, "Eksport PDF / Excel — akan datang", "Export PDF / Excel — coming soon")}
         </span>
       </div>
 

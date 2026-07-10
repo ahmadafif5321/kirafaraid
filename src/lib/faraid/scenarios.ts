@@ -1,9 +1,14 @@
 // KiraFaraid — Quick-start scenarios: common household shapes to prefill the wizard.
 import type { HeirForm } from "./visibility";
 
+/** Which monoline scenario glyph a preset card shows (see HeirAvatar). */
+export type ScenarioIconKind = "family" | "couple" | "people" | "child" | "institution";
+
 export interface Scenario {
   id: string;
-  emoji: string;
+  /** Legacy glyph, still consumed by the wizard's scenario banner. */
+  /** Icon kind for the homepage preset badge. */
+  icon: ScenarioIconKind;
   titleBm: string;
   titleEn: string;
   descBm: string;
@@ -17,7 +22,7 @@ export interface Scenario {
 export const SCENARIOS: Scenario[] = [
   {
     id: "suami-meninggal",
-    emoji: "🤵",
+    icon: "family",
     titleBm: "Suami meninggal: isteri + anak-anak",
     titleEn: "Husband passed away: wife + children",
     descBm: "Si mati seorang suami, meninggalkan seorang isteri serta anak lelaki dan perempuan.",
@@ -35,7 +40,7 @@ export const SCENARIOS: Scenario[] = [
   },
   {
     id: "isteri-meninggal",
-    emoji: "👰",
+    icon: "family",
     titleBm: "Isteri meninggal: suami + anak-anak",
     titleEn: "Wife passed away: husband + children",
     descBm: "Si mati seorang isteri, meninggalkan seorang suami serta anak lelaki dan perempuan.",
@@ -52,7 +57,7 @@ export const SCENARIOS: Scenario[] = [
   },
   {
     id: "tiada-anak-ibu-bapa",
-    emoji: "👴",
+    icon: "couple",
     titleBm: "Tiada anak: pasangan + ibu bapa",
     titleEn: "No children: spouse + parents",
     descBm: "Si mati tiada anak, meninggalkan pasangan serta ibu dan bapa yang masih hidup.",
@@ -69,7 +74,7 @@ export const SCENARIOS: Scenario[] = [
   },
   {
     id: "tiada-anak-adik-beradik",
-    emoji: "👨‍👩‍👧",
+    icon: "people",
     titleBm: "Tiada anak: pasangan + adik-beradik",
     titleEn: "No children: spouse + siblings",
     descBm: "Si mati tiada anak dan bapa, meninggalkan pasangan, ibu, serta adik-beradik seibu sebapa.",
@@ -87,7 +92,7 @@ export const SCENARIOS: Scenario[] = [
   },
   {
     id: "anak-perempuan-sahaja",
-    emoji: "👧",
+    icon: "child",
     titleBm: "Hanya anak perempuan",
     titleEn: "Daughters only",
     descBm: "Si mati meninggalkan pasangan, ibu, dan hanya anak-anak perempuan (tiada anak lelaki).",
@@ -106,7 +111,7 @@ export const SCENARIOS: Scenario[] = [
   },
   {
     id: "kemungkinan-baitulmal",
-    emoji: "🏛️",
+    icon: "institution",
     titleBm: "Tiada waris dekat / kemungkinan Baitulmal",
     titleEn: "No close heirs / possible Baitulmal",
     descBm: "Si mati tiada pasangan, anak, ibu bapa, datuk nenek, atau adik-beradik yang layak.",

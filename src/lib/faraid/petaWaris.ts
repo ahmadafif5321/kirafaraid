@@ -18,12 +18,16 @@ export type TierId =
   | "adik-beradik"
   | "baitulmal";
 
+/** Which silhouette a heir is drawn with — never a colour, just a shape cue. */
+export type HeirIconKind = "male" | "female" | "neutral" | "institution";
+
 export interface PetaNode {
   /** Share key, e.g. "wife"; "__deceased" for the si-mati node. */
   key: string;
   labelBm: string;
   labelEn: string;
-  emoji: string;
+  /** Which icon the presentation layer draws for this node. */
+  icon: HeirIconKind;
   count: number;
   /** Fraction as text via fractionText, e.g. "1/8"; empty for the deceased. */
   fractionText: string;
@@ -47,31 +51,32 @@ export interface PetaTier {
 export const DECEASED_KEY = "__deceased";
 
 /**
- * Heir-key → emoji, the single source of truth shared by every view that puts a
- * face on a share (Peta Waris, the explanation cards). Import via {@link heirEmoji}
- * so the fallback stays consistent everywhere.
+ * Heir-key → icon kind, the single source of truth shared by every view that puts
+ * a face on a share (Peta Waris, the explanation cards). Import via {@link heirIcon}
+ * so the fallback stays consistent everywhere. Maternal siblings are drawn neutral
+ * because the group spans both sexes.
  */
-export const HEIR_EMOJI: Record<string, string> = {
-  husband: "👨",
-  wife: "👩",
-  son: "👦",
-  daughter: "👧",
-  father: "👴",
-  mother: "👵",
-  grandfather: "👴",
-  grandmother: "👵",
-  grandson: "👦",
-  granddaughter: "👧",
-  fullBrother: "🧑",
-  fullSister: "🧕",
-  paternalBrother: "🧑",
-  paternalSister: "🧕",
-  maternalSibling: "🧑",
-  baitulmal: "🏛️",
+export const HEIR_ICON: Record<string, HeirIconKind> = {
+  husband: "male",
+  wife: "female",
+  son: "male",
+  daughter: "female",
+  father: "male",
+  mother: "female",
+  grandfather: "male",
+  grandmother: "female",
+  grandson: "male",
+  granddaughter: "female",
+  fullBrother: "male",
+  fullSister: "female",
+  paternalBrother: "male",
+  paternalSister: "female",
+  maternalSibling: "neutral",
+  baitulmal: "institution",
 };
 
-/** The emoji for a heir key, with a neutral fallback for any unmapped key. */
-export const heirEmoji = (key: string): string => HEIR_EMOJI[key] ?? "🧑";
+/** The icon kind for a heir key, with a neutral fallback for any unmapped key. */
+export const heirIcon = (key: string): HeirIconKind => HEIR_ICON[key] ?? "neutral";
 
 const TIER_LABELS: Record<TierId, { bm: string; en: string }> = {
   "datuk-nenek": { bm: "Datuk & Nenek", en: "Grandparents" },
@@ -144,7 +149,7 @@ function heirNode(share: Share, estate: number): PetaNode {
     key: share.key,
     labelBm: heirLabel(share.key, "bm"),
     labelEn: heirLabel(share.key, "en"),
-    emoji: heirEmoji(share.key),
+    icon: heirIcon(share.key),
     count: share.count,
     fractionText: fractionText(share),
     percentText: percentText(share, estate),
@@ -159,7 +164,8 @@ function deceasedNode(input: FaraidInput): PetaNode {
     key: DECEASED_KEY,
     labelBm: male ? "Si Mati (lelaki)" : "Si Mati (perempuan)",
     labelEn: male ? "The Deceased (male)" : "The Deceased (female)",
-    emoji: "🕊️",
+    // Unused for the deceased — the map renders a plain muted disc, not a glyph.
+    icon: "neutral",
     count: 1,
     fractionText: "",
     percentText: "",

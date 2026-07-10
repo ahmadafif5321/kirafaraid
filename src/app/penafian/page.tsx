@@ -3,7 +3,7 @@ import Link from "next/link";
 import GeometricDivider from "@/components/ui/GeometricDivider";
 
 export const metadata: Metadata = {
-  title: "Penafian — KiraFaraid",
+  title: "Penafian",
   description:
     "KiraFaraid ialah panduan awal sahaja, bukan nasihat undang-undang atau fatwa. Untuk pembahagian rasmi, rujuk Mahkamah Syariah atau pejabat pusaka.",
 };

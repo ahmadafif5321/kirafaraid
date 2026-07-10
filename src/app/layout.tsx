@@ -17,9 +17,37 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "KiraFaraid — Kalkulator Faraid",
+  metadataBase: new URL("https://faraid.megu.my"),
+  title: {
+    default: "KiraFaraid — Kalkulator Faraid Malaysia",
+    template: "%s — KiraFaraid",
+  },
   description:
     "Kira pembahagian harta pusaka Islam dengan tepat mengikut mazhab Syafie dan amalan e-Faraid JAKIM. Privasi terjaga — pengiraan dilakukan di peranti anda.",
+  openGraph: {
+    type: "website",
+    locale: "ms_MY",
+    siteName: "KiraFaraid",
+    url: "https://faraid.megu.my",
+    title: "KiraFaraid — Kalkulator Faraid Malaysia",
+    description:
+      "Kira pembahagian harta pusaka Islam dengan tepat mengikut mazhab Syafie dan amalan e-Faraid JAKIM. Privasi terjaga — pengiraan dilakukan di peranti anda.",
+    images: [
+      {
+        url: "/og.png",
+        width: 1200,
+        height: 630,
+        alt: "KiraFaraid — Kalkulator Faraid Malaysia",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "KiraFaraid — Kalkulator Faraid Malaysia",
+    description:
+      "Kira pembahagian harta pusaka Islam dengan tepat mengikut mazhab Syafie dan amalan e-Faraid JAKIM. Privasi terjaga — pengiraan dilakukan di peranti anda.",
+    images: ["/og.png"],
+  },
 };
 
 export default async function RootLayout({

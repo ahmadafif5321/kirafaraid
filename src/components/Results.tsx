@@ -11,6 +11,7 @@ import type { FaraidResult, FaraidInput } from "@/lib/faraid/types";
 import type { EstateBreakdown } from "@/lib/faraid/estate";
 import { rm } from "@/lib/format";
 import { useLang, t } from "@/lib/i18n";
+import { encodeCase, type ShareCase } from "@/lib/faraid/shareCase";
 
 import { blockedHeirs } from "@/lib/faraid/blockedHeirs";
 import { detectRedFlags } from "@/lib/faraid/redFlags";
@@ -27,11 +28,14 @@ import ReasoningTracePanel from "@/components/results/ReasoningTracePanel";
 import RedFlagsPanel from "@/components/results/RedFlagsPanel";
 import ActionPlanPanel from "@/components/results/ActionPlanPanel";
 import PusakaPackCta from "@/components/results/PusakaPackCta";
+import { InstitutionGlyph } from "@/components/ui/HeirAvatar";
 
 interface ResultsProps {
   result: FaraidResult;
   breakdown?: EstateBreakdown | null;
   input?: FaraidInput | null;
+  // The full wizard case behind this result, used to build a shareable link.
+  shareCase?: ShareCase | null;
   onReset: () => void;
 }
 
@@ -41,8 +45,30 @@ function SectionHeading({ children }: { children: React.ReactNode }) {
   );
 }
 
-export default function Results({ result, breakdown, input, onReset }: ResultsProps) {
+export default function Results({ result, breakdown, input, shareCase, onReset }: ResultsProps) {
   const { lang } = useLang();
+
+  // Share-link + print toolbar state. "Salin pautan" copies a /kira?kes=… URL
+  // that restores this exact case; "Cetak" opens the browser print dialog.
+  const [copied, setCopied] = useState(false);
+  const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const handleCopyLink = useCallback(async () => {
+    if (!shareCase || typeof window === "undefined") return;
+    const url = `${window.location.origin}/kira?kes=${encodeCase(shareCase)}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+      if (copyTimer.current) clearTimeout(copyTimer.current);
+      copyTimer.current = setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Clipboard unavailable (e.g. insecure context) — leave state unchanged.
+    }
+  }, [shareCase]);
+
+  const handlePrint = useCallback(() => {
+    if (typeof window !== "undefined") window.print();
+  }, []);
   const total = useMemo(
     () => result.shares.reduce((sum, s) => sum + s.amount, 0),
     [result.shares],
@@ -101,7 +127,7 @@ export default function Results({ result, breakdown, input, onReset }: ResultsPr
   const hasBaitulmal = result.shares.some((s) => s.key === "baitulmal");
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6 px-4 py-6">
+    <div className="kf-print kf-print-plain mx-auto max-w-2xl space-y-6 px-4 py-6">
       {/* 1 · Header */}
       <MotionReveal className="flex items-start justify-between gap-4">
         <div>
@@ -124,11 +150,34 @@ export default function Results({ result, breakdown, input, onReset }: ResultsPr
         </div>
         <button
           onClick={onReset}
-          className="kf-focus kf-touch shrink-0 rounded-lg border border-[var(--kf-emerald)] px-3 py-1.5 text-sm font-medium text-[var(--kf-emerald)] transition-colors hover:bg-[var(--kf-mint)]"
+          className="print-hide kf-focus kf-touch shrink-0 rounded-lg border border-[var(--kf-emerald)] px-3 py-1.5 text-sm font-medium text-[var(--kf-emerald)] transition-colors hover:bg-[var(--kf-mint)]"
         >
           ↺ {t(lang, "Kira semula", "Recalculate")}
         </button>
       </MotionReveal>
+
+      {/* Share & print toolbar */}
+      <div className="print-hide flex flex-wrap gap-2">
+        {shareCase && (
+          <button
+            onClick={handleCopyLink}
+            aria-live="polite"
+            className={`kf-focus kf-touch inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors ${
+              copied
+                ? "border-[var(--kf-emerald)] bg-[var(--kf-mint)] text-[var(--kf-emerald-deep)]"
+                : "border-[color-mix(in_srgb,var(--kf-olive)_35%,transparent)] text-[var(--kf-olive)] hover:bg-[var(--kf-sand)]"
+            }`}
+          >
+            {copied ? t(lang, "✓ Disalin", "✓ Copied") : t(lang, "Salin pautan", "Copy link")}
+          </button>
+        )}
+        <button
+          onClick={handlePrint}
+          className="kf-focus kf-touch inline-flex items-center gap-1.5 rounded-lg border border-[color-mix(in_srgb,var(--kf-olive)_35%,transparent)] px-3 py-1.5 text-sm font-medium text-[var(--kf-olive)] transition-colors hover:bg-[var(--kf-sand)]"
+        >
+          {t(lang, "Cetak", "Print")}
+        </button>
+      </div>
 
       {/* Advisory notes from the engine. */}
       {result.notes.length > 0 && (
@@ -198,7 +247,7 @@ export default function Results({ result, breakdown, input, onReset }: ResultsPr
       {/* 3 · Peta Waris — the hero */}
       {input && (
         <MotionReveal className="kf-card kf-pattern-bg">
-          <SectionHeading>🌳 {t(lang, "Peta Waris", "Heir Map")}</SectionHeading>
+          <SectionHeading>{t(lang, "Peta Waris", "Heir Map")}</SectionHeading>
           <PetaWaris
             input={input}
             result={result}
@@ -208,7 +257,7 @@ export default function Results({ result, breakdown, input, onReset }: ResultsPr
           <p className="mt-3 text-center text-xs text-[var(--kf-olive)]">
             {t(
               lang,
-              "Ketik mana-mana waris untuk melihat penjelasan bahagiannya.",
+              "Klik mana-mana waris untuk melihat penjelasan bahagiannya.",
               "Tap any heir to jump to its share explanation.",
             )}
           </p>
@@ -236,7 +285,8 @@ export default function Results({ result, breakdown, input, onReset }: ResultsPr
         )}
         {hasBaitulmal && (
           <span className="inline-flex items-center gap-1.5 rounded-full border border-[color-mix(in_srgb,var(--kf-olive)_35%,transparent)] px-3 py-1 text-xs font-medium text-[var(--kf-olive)]">
-            🏛️ {t(lang, "Ada bahagian Baitulmal", "Includes Baitulmal")}
+            <InstitutionGlyph className="h-3.5 w-3.5" />
+            {t(lang, "Ada bahagian Baitulmal", "Includes Baitulmal")}
           </span>
         )}
       </MotionReveal>
@@ -293,7 +343,7 @@ export default function Results({ result, breakdown, input, onReset }: ResultsPr
 
       {/* 11 · CTA section */}
       {input && (
-        <MotionReveal className="kf-card border-2 border-[var(--kf-emerald)]">
+        <MotionReveal className="print-hide kf-card border-2 border-[var(--kf-emerald)]">
           <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
             <div>
               <p className="text-sm font-semibold text-[var(--kf-emerald-deep)]">
@@ -317,12 +367,12 @@ export default function Results({ result, breakdown, input, onReset }: ResultsPr
         </MotionReveal>
       )}
 
-      <MotionReveal>
+      <MotionReveal className="print-hide">
         <PusakaPackCta lang={lang} />
       </MotionReveal>
 
       {/* Sadaqah CTA */}
-      <MotionReveal className="kf-card-sand">
+      <MotionReveal className="print-hide kf-card-sand">
         <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
           <div>
             <p className="text-sm font-semibold text-[var(--kf-emerald-deep)]">
@@ -360,7 +410,7 @@ export default function Results({ result, breakdown, input, onReset }: ResultsPr
       {/* Bottom reset */}
       <button
         onClick={onReset}
-        className="kf-focus kf-touch w-full rounded-[var(--kf-radius)] bg-[var(--kf-emerald)] py-3 font-semibold text-white transition-colors hover:bg-[var(--kf-emerald-deep)]"
+        className="print-hide kf-focus kf-touch w-full rounded-[var(--kf-radius)] bg-[var(--kf-emerald)] py-3 font-semibold text-white transition-colors hover:bg-[var(--kf-emerald-deep)]"
       >
         ↺ {t(lang, "Kira semula", "Recalculate")}
       </button>

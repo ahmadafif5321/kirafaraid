@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import type { ReactNode } from "react";
 import type { FaraidInput, FaraidResult } from "@/lib/faraid/types";
 import { calculateFaraid } from "@/lib/faraid/engine";
@@ -12,6 +12,7 @@ import Results from "./Results";
 import { fieldVisibility, zeroHiddenFields, summariseHeirs } from "@/lib/faraid/visibility";
 import { HEIR_HELP } from "@/lib/faraid/heirHelp";
 import { SCENARIOS } from "@/lib/faraid/scenarios";
+import { ScenarioBadge } from "@/components/ui/HeirAvatar";
 import InfoTip from "./InfoTip";
 
 // ── Shared style constants (module-level to avoid recreating each render) ──
@@ -161,6 +162,10 @@ interface WizardState {
   wasiyyah: number;
 }
 
+// Exported so the share-link decoder (page.tsx) can seed a full form from a
+// partial, validated case without duplicating the field list.
+export type { WizardState };
+
 interface SavedCase {
   label: string;
   state: WizardState;
@@ -197,16 +202,33 @@ const DEFAULT_STATE: WizardState = {
 const TOTAL_STEPS = 5;
 
 // ── Main Wizard component ──────────────────────────────────────────────────
-export default function Wizard({ scenarioId }: { scenarioId?: string } = {}) {
-  const { lang, setLang } = useLang();
+export default function Wizard({
+  scenarioId,
+  initialCase,
+  autoCompute,
+}: {
+  scenarioId?: string;
+  // A restored case from a shared link. Merges over DEFAULT_STATE like a
+  // scenario prefill and stays fully editable afterwards.
+  initialCase?: Partial<WizardState>;
+  // When a case is restored from a link, compute immediately on mount so the
+  // recipient lands on the results view.
+  autoCompute?: boolean;
+} = {}) {
+  const { lang } = useLang();
   // Resolve the quick-start scenario once (if any). An unknown id is ignored.
   const scenario = scenarioId ? SCENARIOS.find((s) => s.id === scenarioId) ?? null : null;
   const [step, setStep] = useState(1);
-  // Seed the form from the scenario's prefill. It merges over DEFAULT_STATE and
-  // then flows through the same zeroHiddenFields/visibility logic — no bypass —
-  // so every field stays fully editable afterwards.
+  // Seed the form from a restored share-link case, else the scenario's prefill.
+  // Either merges over DEFAULT_STATE and then flows through the same
+  // zeroHiddenFields/visibility logic — no bypass — so every field stays fully
+  // editable afterwards.
   const [form, setForm] = useState<WizardState>(() =>
-    scenario ? { ...DEFAULT_STATE, ...scenario.prefill } : DEFAULT_STATE,
+    initialCase
+      ? { ...DEFAULT_STATE, ...initialCase }
+      : scenario
+        ? { ...DEFAULT_STATE, ...scenario.prefill }
+        : DEFAULT_STATE,
   );
   const [scenarioBannerDismissed, setScenarioBannerDismissed] = useState(false);
   const [result, setResult] = useState<FaraidResult | null>(null);
@@ -216,6 +238,8 @@ export default function Wizard({ scenarioId }: { scenarioId?: string } = {}) {
   const [savedCases, setSavedCases] = useState<SavedCase[]>([]);
   const [showSaved, setShowSaved] = useState(false);
   const [saveFlash, setSaveFlash] = useState(false);
+  // Guards the one-shot auto-compute for a restored share-link case.
+  const didAutoCompute = useRef(false);
 
   // Load saved cases from localStorage on mount
   useEffect(() => {
@@ -360,6 +384,16 @@ export default function Wizard({ scenarioId }: { scenarioId?: string } = {}) {
     }
   };
 
+  // Restored share-link case: compute once on mount so the recipient lands on
+  // the results view. Runs after the seeded form is in place.
+  useEffect(() => {
+    if (autoCompute && !didAutoCompute.current) {
+      didAutoCompute.current = true;
+      handleCalculate();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoCompute]);
+
   // ── Save / Load ──
   const handleSave = () => {
     try {
@@ -410,7 +444,15 @@ export default function Wizard({ scenarioId }: { scenarioId?: string } = {}) {
 
   // ── Show Results when calculation is done ──
   if (result) {
-    return <Results result={result} breakdown={breakdown} input={calcInput} onReset={handleReset} />;
+    return (
+      <Results
+        result={result}
+        breakdown={breakdown}
+        input={calcInput}
+        shareCase={form}
+        onReset={handleReset}
+      />
+    );
   }
 
   // ── Step metadata ──
@@ -425,31 +467,21 @@ export default function Wizard({ scenarioId }: { scenarioId?: string } = {}) {
   return (
     <div className="min-h-screen bg-[var(--kf-ivory)]">
       <div className="max-w-lg mx-auto px-4 py-6 pb-24">
-        {/* ── App header ── */}
-        <div className="flex items-start justify-between mb-6">
-          <div>
-            <h1 className="text-2xl font-bold text-emerald-800 tracking-tight">
-              KiraFaraid
-            </h1>
-            <p className="text-xs text-gray-500 mt-0.5">
-              {t(lang, "Pengiraan Faraid Islam Malaysia", "Malaysian Islamic Inheritance Calculator")}
-            </p>
-          </div>
-          <button
-            onClick={() => setLang(lang === "bm" ? "en" : "bm")}
-            className="mt-1 px-3 py-1.5 rounded-full border border-emerald-300 text-emerald-700 text-sm font-semibold hover:bg-emerald-100 transition-colors"
-          >
-            {lang === "bm" ? "EN" : "BM"}
-          </button>
+        {/* ── App header ── (language toggle lives in the top nav) */}
+        <div className="mb-6">
+          <h1 className="text-2xl font-bold text-emerald-800 tracking-tight">
+            KiraFaraid
+          </h1>
+          <p className="text-xs text-gray-500 mt-0.5">
+            {t(lang, "Pengiraan Faraid Islam Malaysia", "Malaysian Islamic Inheritance Calculator")}
+          </p>
         </div>
 
         {/* ── Scenario prefill banner ── */}
         {scenario && !scenarioBannerDismissed && (
           <FieldReveal className="mb-5">
             <div className="flex items-start gap-3 rounded-[var(--kf-radius-sm)] bg-[var(--kf-sand)] border border-[color-mix(in_srgb,var(--kf-gold)_45%,transparent)] px-4 py-3">
-              <span className="text-lg leading-none mt-0.5" aria-hidden="true">
-                {scenario.emoji}
-              </span>
+              <ScenarioBadge kind={scenario.icon} className="mt-0.5" />
               <p className="flex-1 text-sm text-[var(--kf-charcoal)] leading-relaxed">
                 <span className="font-semibold">{t(lang, "Senario", "Scenario")}: </span>
                 {t(lang, scenario.titleBm, scenario.titleEn)}

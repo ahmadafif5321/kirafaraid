@@ -115,13 +115,12 @@ describe("sharesToTiers — formatting & grouping", () => {
     expect(son.amountEach).toBeCloseTo(100000, 2);
   });
 
-  it("deceased node carries gender, empty fraction/percent, dove emoji", () => {
+  it("deceased node carries gender, empty fraction/percent, no glyph", () => {
     const male = baseInput({ sons: 1 });
     const dNode = sharesToTiers(male, calculateFaraid(male))
       .flatMap((t) => t.nodes)
       .find((n) => n.key === DECEASED_KEY)!;
     expect(dNode.isDeceased).toBe(true);
-    expect(dNode.emoji).toBe("🕊️");
     expect(dNode.fractionText).toBe("");
     expect(dNode.percentText).toBe("");
     expect(dNode.labelBm).toBe("Si Mati (lelaki)");
